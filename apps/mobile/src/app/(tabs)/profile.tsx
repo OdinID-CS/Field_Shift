@@ -16,7 +16,6 @@ import {
 } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { usePilotState } from '@/hooks/use-pilot-state';
-import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -39,24 +38,11 @@ export default function ProfileScreen() {
     queuedLogsCount,
     isConnected,
     isSyncing,
-    refreshLivePilotData,
   } = usePilotState();
 
   const roleLabel = session
     ? (ROLE_LABELS[session.role] ?? session.role)
     : 'Guest';
-
-  const handleSync = async () => {
-    await refreshLivePilotData();
-    if (!isConnected) {
-      toast.warning(
-        'Offline',
-        queuedLogsCount > 0 ? `${queuedLogsCount} saved on phone` : undefined,
-      );
-    } else {
-      toast.success('Synced', 'Data is up to date.');
-    }
-  };
 
   return (
     <SafeAreaView
@@ -151,7 +137,7 @@ export default function ProfileScreen() {
                         : roofiTypography.fontFamily.body,
                       fontSize: 12.5,
                     }}>
-                    {cell.zoneName}
+                    {cell.zoneName.split(' ')[0]}
                   </Text>
                 </PressableScale>
               );
@@ -213,28 +199,34 @@ export default function ProfileScreen() {
               <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
                 Data Sync
               </Text>
-              {lastSyncedAt ? (
-                <ThemedText type="small" themeColor="mutedText">
-                  Last synced: {lastSyncedAt}
-                </ThemedText>
-              ) : null}
+              <ThemedText type="small" themeColor="mutedText">
+                {isSyncing
+                  ? 'Syncing...'
+                  : lastSyncedAt
+                    ? `Last synced: ${lastSyncedAt}`
+                    : 'Tap the sync button below to update'}
+              </ThemedText>
             </View>
             <View
               style={[
                 styles.statusBadge,
                 {
-                  backgroundColor: isConnected
-                    ? colors.electricGreen.surface
-                    : colors.electricYellow.surface,
+                  backgroundColor: !isConnected
+                    ? colors.errorSurface
+                    : queuedLogsCount > 0
+                      ? colors.electricYellow.surface
+                      : colors.electricGreen.surface,
                 },
               ]}>
               <Text
                 style={[
                   styles.statusBadgeText,
                   {
-                    color: isConnected
-                      ? colors.electricGreen.ink
-                      : colors.electricYellow.ink,
+                    color: !isConnected
+                      ? colors.error
+                      : queuedLogsCount > 0
+                        ? colors.electricYellow.ink
+                        : colors.electricGreen.ink,
                   },
                 ]}>
                 {isConnected
@@ -245,34 +237,6 @@ export default function ProfileScreen() {
               </Text>
             </View>
           </View>
-
-          <PressableScale
-            accessibilityRole="button"
-            disabled={isSyncing}
-            pressedScale={0.97}
-            onPress={() => void handleSync()}
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: isSyncing
-                  ? colors.surfaceSubtle
-                  : brandPalette.electricBlue,
-              },
-            ]}>
-            <PlannerIcon
-              name="repeat"
-              size={16}
-              color={isSyncing ? colors.mutedText : '#FFFFFF'}
-              strokeWidth={2.1}
-            />
-            <Text
-              style={[
-                styles.actionBtnText,
-                { color: isSyncing ? colors.mutedText : '#FFFFFF' },
-              ]}>
-              {isSyncing ? 'Syncing...' : 'Sync Farm Data'}
-            </Text>
-          </PressableScale>
         </View>
 
         {/* Sign Out */}
@@ -387,20 +351,6 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: 19,
     lineHeight: 22,
-  },
-  actionBtn: {
-    height: 48,
-    borderRadius: roofiRadii.lg,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  actionBtnText: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 14,
-    letterSpacing: -0.1,
   },
   signOutBtn: {
     height: 48,
