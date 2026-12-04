@@ -41,10 +41,10 @@ import { toast } from '@/lib/toast';
 type CalendarFilter = 'all' | 'bare' | 'cloud' | 'windows';
 
 const FILTER_OPTIONS = [
-  { id: 'all', label: 'All Windows' },
+  { id: 'all', label: 'All' },
   { id: 'bare', label: 'Bare Risk' },
   { id: 'cloud', label: 'Cloud QA' },
-  { id: 'windows', label: 'Dekad Windows' },
+  { id: 'windows', label: 'Windows' },
 ] as const;
 
 const QA_TIER_LABELS = {
@@ -277,18 +277,6 @@ export default function CalendarScreen() {
           onPress: () => router.back(),
           accessibilityLabel: 'Back to Tools',
         }}
-        rightActions={[
-          {
-            id: 'reset-filter',
-            icon: {
-              ios: 'ellipsis',
-              android: 'more_vert',
-              web: 'more_vert',
-            },
-            onPress: () => setFilter('all'),
-            accessibilityLabel: 'Reset calendar filter',
-          },
-        ]}
       />
 
       <ScrollView
@@ -315,23 +303,12 @@ export default function CalendarScreen() {
           statusLabel={filter === 'bare' ? 'Bare Risk' : 'Optimal'}
           statusTone={filter === 'bare' ? 'warning' : 'optimal'}
           subtitle="Canopy Greenness & Moisture Window"
-          metaLeft={selectedCell.cellId}
-          metaRight="36-DEKAD BASELINE"
         />
 
         {isOfficer ? (
           <>
             <View style={styles.sectionRow}>
               <Heading title="Climate & Canopy Charts" />
-              <View
-                style={[
-                  styles.countBadge,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <ThemedText type="code" themeColor="secondary">
-                  TAP TO EXPAND
-                </ThemedText>
-              </View>
             </View>
 
             <View style={styles.bentoGrid}>
@@ -493,15 +470,17 @@ export default function CalendarScreen() {
                     </ThemedText>
                   </View>
                 )}
-                <View
-                  style={[
-                    styles.badge,
-                    { backgroundColor: theme.surfaceSubtle },
-                  ]}>
-                  <ThemedText type="code" themeColor="secondary">
-                    {QA_TIER_LABELS[win.qaTier]}
-                  </ThemedText>
-                </View>
+                {win.qaTier !== 'high' && (
+                  <View
+                    style={[
+                      styles.badge,
+                      { backgroundColor: theme.surfaceSubtle },
+                    ]}>
+                    <ThemedText type="code" themeColor="secondary">
+                      {QA_TIER_LABELS[win.qaTier]}
+                    </ThemedText>
+                  </View>
+                )}
               </View>
             </View>
 

@@ -405,8 +405,8 @@ export function HeroStatusCard({
   statusLabel: string;
   statusTone?: 'optimal' | 'warning';
   subtitle: string;
-  metaLeft: string;
-  metaRight: string;
+  metaLeft?: string;
+  metaRight?: string;
 }) {
   const theme = useTheme();
   const isWarning = statusTone === 'warning';
@@ -447,20 +447,30 @@ export function HeroStatusCard({
         {subtitle}
       </ThemedText>
 
-      <View style={[styles.divider, { backgroundColor: theme.border }]} />
+      {metaLeft || metaRight ? (
+        <>
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
-      <View style={styles.heroMetaRow}>
-        <View style={styles.heroMetaItem}>
-          <PlannerIcon name="calendar" size={15} color={theme.secondary} />
-          <ThemedText type="smallBold" themeColor="secondary">
-            {metaLeft}
-          </ThemedText>
-        </View>
+          <View style={styles.heroMetaRow}>
+            {metaLeft ? (
+              <View style={styles.heroMetaItem}>
+                <PlannerIcon name="calendar" size={15} color={theme.secondary} />
+                <ThemedText type="smallBold" themeColor="secondary">
+                  {metaLeft}
+                </ThemedText>
+              </View>
+            ) : (
+              <View />
+            )}
 
-        <ThemedText type="small" themeColor="mutedText">
-          {metaRight}
-        </ThemedText>
-      </View>
+            {metaRight ? (
+              <ThemedText type="small" themeColor="mutedText">
+                {metaRight}
+              </ThemedText>
+            ) : null}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
