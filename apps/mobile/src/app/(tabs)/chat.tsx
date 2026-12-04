@@ -15,9 +15,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatWidgetRenderer } from '@/components/chat-widgets';
 import { PlannerIcon } from '@/components/icons';
+import { PressableScale } from '@/components/pressable-scale';
 import {
   BottomTabInset,
   brandPalette,
+  CardShadow,
   roofiRadii,
   roofiTypography,
 } from '@/constants/theme';
@@ -87,7 +89,8 @@ function buildWelcomeMessage(
 
 export default function FarmerChatModal() {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const {
@@ -411,42 +414,41 @@ export default function FarmerChatModal() {
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}>
-      {/* Modal Header */}
+      {/* RVeM Clean Header */}
       <View
         style={{
           paddingTop: Math.max(insets.top, 14),
           paddingBottom: 12,
-          paddingHorizontal: 18,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          backgroundColor: colors.surface,
+          paddingHorizontal: 20,
+          backgroundColor: colors.background,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
         }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
           <View
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 19,
-              backgroundColor: brandPalette.ultramarineBlue,
+              width: 40,
+              height: 40,
+              borderRadius: 14,
+              borderCurve: 'continuous',
+              backgroundColor: brandPalette.electricBlue,
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <PlannerIcon name="chat" size={19} color="#FFFFFF" />
+            <PlannerIcon name="chat" size={19} color="#FFFFFF" strokeWidth={2.1} />
           </View>
           <View style={{ flex: 1 }}>
             <Text
               numberOfLines={1}
               style={{
                 color: colors.text,
-                fontFamily: roofiTypography.fontFamily.displayMedium,
-                fontSize: 17,
+                fontFamily: roofiTypography.fontFamily.display,
+                fontSize: 20,
                 letterSpacing: -0.3,
               }}>
-              ScalarField Advisor
+              Advisor
             </Text>
             <Text
               numberOfLines={1}
@@ -462,45 +464,51 @@ export default function FarmerChatModal() {
           </View>
         </View>
 
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Switch plot"
           accessibilityState={{ expanded: plotMenuOpen }}
+          pressedScale={0.96}
           onPress={() => setPlotMenuOpen((prev) => !prev)}
-          style={({ pressed }) => ({
+          style={{
             flexDirection: 'row',
             alignItems: 'center',
             gap: 5,
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            borderRadius: roofiRadii.pill,
-            backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: plotMenuOpen
-              ? brandPalette.ultramarineBlue
-              : colors.border,
-            opacity: pressed ? 0.75 : 1,
-          })}>
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 14,
+            borderCurve: 'continuous',
+            backgroundColor: plotMenuOpen
+              ? colors.electricBlue.surface
+              : colors.surface,
+            ...(!isDark && !plotMenuOpen ? CardShadow : {}),
+          }}>
           <Text
             style={{
-              color: colors.text,
-              fontFamily: roofiTypography.fontFamily.body,
-              fontSize: 12,
+              color: plotMenuOpen ? colors.electricBlue.ink : colors.text,
+              fontFamily: roofiTypography.fontFamily.bodyBold,
+              fontSize: 12.5,
             }}>
             {selectedCell.zoneName.split(' ')[0]}
           </Text>
-          <PlannerIcon name="chevron" size={12} color={colors.textMuted} />
-        </Pressable>
+          <PlannerIcon
+            name="chevron"
+            size={12}
+            color={plotMenuOpen ? colors.electricBlue.ink : colors.textMuted}
+          />
+        </PressableScale>
       </View>
 
       {plotMenuOpen && (
         <View
           style={{
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
+            marginHorizontal: 16,
+            marginBottom: 8,
+            padding: 8,
+            borderRadius: 20,
+            borderCurve: 'continuous',
             backgroundColor: colors.surface,
+            ...(!isDark ? CardShadow : {}),
             gap: 4,
           }}>
           {cells.map((cell) => {
@@ -509,26 +517,27 @@ export default function FarmerChatModal() {
               (m) => !m.id.startsWith('welcome'),
             ).length;
             return (
-              <Pressable
+              <PressableScale
                 key={cell.cellId}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
+                pressedScale={0.98}
                 onPress={() => {
                   handleSwitchPlot(cell.cellId);
                   setPlotMenuOpen(false);
                 }}
-                style={({ pressed }) => ({
+                style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  paddingHorizontal: 10,
-                  paddingVertical: 8,
-                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  borderCurve: 'continuous',
                   backgroundColor: active
-                    ? colors.background
+                    ? colors.electricBlue.surface
                     : 'transparent',
-                  opacity: pressed ? 0.7 : 1,
-                })}>
+                }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
                   <View
                     style={{
@@ -536,33 +545,35 @@ export default function FarmerChatModal() {
                       height: 7,
                       borderRadius: 3.5,
                       backgroundColor: active
-                        ? brandPalette.ultramarineBlue
+                        ? brandPalette.electricBlue
                         : plotMsgCount > 0
-                          ? '#4ADE80'
+                          ? brandPalette.electricGreen
                           : colors.border,
                     }}
                   />
                   <Text
                     numberOfLines={1}
                     style={{
-                      color: colors.text,
+                      color: active ? colors.electricBlue.ink : colors.text,
                       fontFamily: active
-                        ? roofiTypography.fontFamily.displayMedium
+                        ? roofiTypography.fontFamily.bodyBold
                         : roofiTypography.fontFamily.body,
-                      fontSize: 13,
+                      fontSize: 13.5,
                     }}>
                     {cell.zoneName}
                   </Text>
                 </View>
-                <Text
-                  style={{
-                    color: active ? brandPalette.ultramarineBlue : colors.textMuted,
-                    fontFamily: roofiTypography.fontFamily.body,
-                    fontSize: 11.5,
-                  }}>
-                  {active ? 'Active' : cell.cellId.replace('ASH_', '')}
-                </Text>
-              </Pressable>
+                {active ? (
+                  <Text
+                    style={{
+                      color: colors.electricBlue.ink,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                      fontSize: 11.5,
+                    }}>
+                    Active
+                  </Text>
+                ) : null}
+              </PressableScale>
             );
           })}
         </View>
@@ -571,9 +582,7 @@ export default function FarmerChatModal() {
       {/* Quick Prompts */}
       <View
         style={{
-          paddingVertical: 10,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
+          paddingVertical: 6,
           backgroundColor: colors.background,
         }}>
         <ScrollView
@@ -581,28 +590,28 @@ export default function FarmerChatModal() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {QUICK_PROMPTS.map((prompt) => (
-            <Pressable
+            <PressableScale
               key={prompt}
               disabled={sending}
+              pressedScale={0.96}
               onPress={() => void handleSend(prompt)}
-              style={({ pressed }) => ({
-                paddingHorizontal: 12,
-                paddingVertical: 7,
-                borderRadius: roofiRadii.pill,
+              style={{
+                paddingHorizontal: 13,
+                paddingVertical: 8,
+                borderRadius: 14,
+                borderCurve: 'continuous',
                 backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.border,
-                opacity: pressed ? 0.7 : 1,
-              })}>
+                ...(!isDark ? CardShadow : {}),
+              }}>
               <Text
                 style={{
                   color: colors.text,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  fontFamily: roofiTypography.fontFamily.bodyBold,
                   fontSize: 12,
                 }}>
                 {prompt}
               </Text>
-            </Pressable>
+            </PressableScale>
           ))}
         </ScrollView>
       </View>
@@ -661,16 +670,16 @@ export default function FarmerChatModal() {
               {(!hasResultCard || isThinkingOpen) && (
                 <View
                   style={{
-                    paddingHorizontal: 14,
-                    paddingVertical: 11,
-                    borderRadius: 18,
-                    borderBottomRightRadius: isUser ? 4 : 18,
-                    borderBottomLeftRadius: isUser ? 18 : 4,
+                    paddingHorizontal: 15,
+                    paddingVertical: 12,
+                    borderRadius: 20,
+                    borderCurve: 'continuous',
+                    borderBottomRightRadius: isUser ? 6 : 20,
+                    borderBottomLeftRadius: isUser ? 20 : 6,
                     backgroundColor: isUser
-                      ? brandPalette.ultramarineBlue
+                      ? brandPalette.electricBlue
                       : colors.surface,
-                    borderWidth: isUser ? 0 : 1,
-                    borderColor: colors.border,
+                    ...(!isUser && !isDark ? CardShadow : {}),
                   }}>
                   <Text
                     style={{
@@ -687,12 +696,12 @@ export default function FarmerChatModal() {
               {msg.resultCard && (
                 <View
                   style={{
-                    padding: 14,
-                    borderRadius: roofiRadii.xl,
+                    padding: 16,
+                    borderRadius: roofiRadii['2xl'],
+                    borderCurve: 'continuous',
                     backgroundColor: colors.surface,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    gap: 8,
+                    ...(!isDark ? CardShadow : {}),
+                    gap: 10,
                   }}>
                   <View
                     style={{
@@ -704,20 +713,29 @@ export default function FarmerChatModal() {
                     <Text
                       style={{
                         color: colors.text,
-                        fontFamily: roofiTypography.fontFamily.displayMedium,
-                        fontSize: 15,
+                        fontFamily: roofiTypography.fontFamily.display,
+                        fontSize: 16,
                         flex: 1,
                       }}>
                       {msg.resultCard.topStrategyName}
                     </Text>
-                    <Text
+                    <View
                       style={{
-                        color: colors.success,
-                        fontFamily: roofiTypography.fontFamily.body,
-                        fontSize: 12,
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 10,
+                        borderCurve: 'continuous',
+                        backgroundColor: colors.electricGreen.surface,
                       }}>
-                      {Math.round(msg.resultCard.topProbabilityFirst * 100)}% fit
-                    </Text>
+                      <Text
+                        style={{
+                          color: colors.electricGreen.ink,
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                          fontSize: 11.5,
+                        }}>
+                        {Math.round(msg.resultCard.topProbabilityFirst * 100)}% fit
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={{
@@ -733,13 +751,13 @@ export default function FarmerChatModal() {
                       flexDirection: 'row',
                       flexWrap: 'wrap',
                       gap: 10,
-                      paddingTop: 4,
+                      paddingTop: 2,
                     }}>
                     <Text
                       style={{
-                        color: brandPalette.ultramarineBlue,
+                        color: colors.electricBlue.ink,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
                         fontSize: 12,
-                        fontWeight: '600',
                       }}>
                       Urea saved: ~{msg.resultCard.ureaSavingsKgPerHa} kg/ha
                     </Text>
@@ -762,54 +780,54 @@ export default function FarmerChatModal() {
                     </Text>
                   ) : null}
 
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-                    <Pressable
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
+                    <PressableScale
                       accessibilityRole="button"
+                      pressedScale={0.97}
                       onPress={() => handleSaveResultCard(msg.resultCard!)}
-                      style={({ pressed }) => ({
+                      style={{
                         flex: 1,
-                        minWidth: 110,
-                        paddingVertical: 9,
-                        paddingHorizontal: 12,
-                        borderRadius: roofiRadii.pill,
-                        backgroundColor: brandPalette.chineseBlack,
+                        height: 40,
+                        borderRadius: 14,
+                        borderCurve: 'continuous',
+                        backgroundColor: isDark
+                          ? '#FFFFFF'
+                          : brandPalette.chineseBlack,
                         alignItems: 'center',
-                        opacity: pressed ? 0.8 : 1,
-                      })}>
+                        justifyContent: 'center',
+                      }}>
                       <Text
                         style={{
-                          color: '#FFFFFF',
-                          fontFamily: roofiTypography.fontFamily.body,
-                          fontSize: 12,
+                          color: isDark ? brandPalette.chineseBlack : '#FFFFFF',
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                          fontSize: 12.5,
                         }}>
                         Choose & Save
                       </Text>
-                    </Pressable>
+                    </PressableScale>
 
-                    <Pressable
+                    <PressableScale
                       accessibilityRole="button"
+                      pressedScale={0.97}
                       onPress={() => handleOpenCompareInChat(msg.resultCard!)}
-                      style={({ pressed }) => ({
+                      style={{
                         flex: 1,
-                        minWidth: 110,
-                        paddingVertical: 9,
-                        paddingHorizontal: 12,
-                        borderRadius: roofiRadii.pill,
-                        backgroundColor: colors.background,
-                        borderWidth: 1,
-                        borderColor: colors.border,
+                        height: 40,
+                        borderRadius: 14,
+                        borderCurve: 'continuous',
+                        backgroundColor: colors.surfaceSubtle,
                         alignItems: 'center',
-                        opacity: pressed ? 0.75 : 1,
-                      })}>
+                        justifyContent: 'center',
+                      }}>
                       <Text
                         style={{
                           color: colors.text,
-                          fontFamily: roofiTypography.fontFamily.body,
-                          fontSize: 12,
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                          fontSize: 12.5,
                         }}>
                         Compare
                       </Text>
-                    </Pressable>
+                    </PressableScale>
                   </View>
                 </View>
               )}
@@ -859,14 +877,14 @@ export default function FarmerChatModal() {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
-              paddingHorizontal: 14,
-              paddingVertical: 10,
+              paddingHorizontal: 15,
+              paddingVertical: 11,
               borderRadius: 18,
+              borderCurve: 'continuous',
               backgroundColor: colors.surface,
-              borderWidth: 1,
-              borderColor: colors.border,
+              ...(!isDark ? CardShadow : {}),
             }}>
-            <ActivityIndicator size="small" color={brandPalette.ultramarineBlue} />
+            <ActivityIndicator size="small" color={brandPalette.electricBlue} />
             <Text
               style={{
                 color: colors.textMuted,
@@ -879,17 +897,15 @@ export default function FarmerChatModal() {
         )}
       </ScrollView>
 
-      {/* Input Bar */}
+      {/* RVeM Squircle Input Bar */}
       <View
         style={{
-          paddingHorizontal: 14,
+          paddingHorizontal: 16,
           paddingTop: 10,
           paddingBottom: keyboardOpen
             ? 10
             : Math.max(insets.bottom, 12) + BottomTabInset,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.background,
           flexDirection: 'row',
           alignItems: 'flex-end',
           gap: 10,
@@ -905,38 +921,47 @@ export default function FarmerChatModal() {
           onSubmitEditing={() => void handleSend()}
           style={{
             flex: 1,
-            minHeight: 42,
+            minHeight: 46,
             maxHeight: 110,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            borderRadius: 21,
-            backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.border,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            borderRadius: 18,
+            borderCurve: 'continuous',
+            backgroundColor: colors.surface,
             color: colors.text,
             fontFamily: roofiTypography.fontFamily.body,
             fontSize: 14.5,
+            ...(!isDark ? CardShadow : {}),
           }}
         />
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Send message"
+          pressedScale={0.94}
           disabled={sending || input.trim().length === 0}
           onPress={() => void handleSend()}
-          style={({ pressed }) => ({
-            width: 42,
-            height: 42,
-            borderRadius: 21,
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: 16,
+            borderCurve: 'continuous',
             backgroundColor:
               input.trim().length === 0 || sending
-                ? colors.border
-                : brandPalette.ultramarineBlue,
+                ? colors.surfaceSubtle
+                : brandPalette.electricBlue,
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: pressed ? 0.8 : 1,
-          })}>
-          <PlannerIcon name="chevron" size={20} color="#FFFFFF" />
-        </Pressable>
+          }}>
+          <PlannerIcon
+            name="chevron"
+            size={20}
+            color={
+              input.trim().length === 0 || sending
+                ? colors.textMuted
+                : '#FFFFFF'
+            }
+          />
+        </PressableScale>
       </View>
     </KeyboardAvoidingView>
   );
