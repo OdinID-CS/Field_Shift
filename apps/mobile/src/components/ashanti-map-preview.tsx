@@ -42,7 +42,7 @@ export function AshantiMapPreview({
       style={[
         styles.card,
         CardShadow,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        { backgroundColor: theme.surface, borderWidth: 0, borderCurve: 'continuous' },
       ]}>
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>

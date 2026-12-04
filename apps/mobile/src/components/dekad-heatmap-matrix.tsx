@@ -81,7 +81,7 @@ export function DekadHeatmapMatrix({
       style={[
         styles.card,
         CardShadow,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        { backgroundColor: theme.surface, borderWidth: 0, borderCurve: 'continuous' },
       ]}>
       {/* Calendar Header Row */}
       <View style={styles.headerRow}>

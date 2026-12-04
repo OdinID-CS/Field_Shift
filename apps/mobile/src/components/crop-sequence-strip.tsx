@@ -74,8 +74,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 10,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    borderRadius: 18,
+    borderCurve: 'continuous',
   },
   stepGroup: {
     flexDirection: 'row',
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
 });

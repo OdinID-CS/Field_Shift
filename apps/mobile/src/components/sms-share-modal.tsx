@@ -175,9 +175,10 @@ const styles = StyleSheet.create({
   sheet: {
     padding: 20,
     paddingBottom: 28,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    gap: 12,
+    borderTopLeftRadius: roofiRadii.modal,
+    borderTopRightRadius: roofiRadii.modal,
+    borderCurve: 'continuous',
+    gap: 14,
   },
   dragHandle: {
     alignSelf: 'center',
@@ -194,14 +195,14 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 38,
     height: 38,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
   messageBubble: {
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    borderRadius: 18,
+    borderCurve: 'continuous',
     borderLeftWidth: 4,
     padding: roofiSpacing[4],
   },

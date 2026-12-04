@@ -74,7 +74,7 @@ export function Collapsible({
 const styles = StyleSheet.create({
   wrapper: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
   },
   heading: {
@@ -97,7 +97,8 @@ const styles = StyleSheet.create({
   },
   content: {
     marginTop: 10,
-    borderRadius: roofiRadii.xl,
+    borderRadius: 16,
+    borderCurve: 'continuous',
     padding: 12,
   },
 });
