@@ -99,15 +99,16 @@ const YIELD_SIGNAL_OPTIONS = [
 export default function PassportScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
+  const isOfficer =
+    session?.role === 'extension_officer' || session?.role === 'agronomist';
   const {
     selectedCell,
     passports,
-    dataSourceMode,
     logFieldOutcome,
   } = usePilotState();
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
-  const [showOutcomeForm, setShowOutcomeForm] = useState(false);
+  const [showOutcomeForm, setShowOutcomeForm] = useState(!isOfficer);
   const [seasonName, setSeasonName] = useState<'Major' | 'Minor' | 'Dry'>(
     'Major',
   );
@@ -196,21 +197,12 @@ export default function PassportScreen() {
     return true;
   });
 
-  const sourceLabel =
-    dataSourceMode === 'supabase'
-      ? 'Live Supabase'
-      : dataSourceMode === 'cached'
-        ? 'Offline Cache'
-        : 'Ashanti Bundle';
-
   const roleLabel =
     session?.role === 'extension_officer'
       ? 'Officer'
       : session?.role === 'agronomist'
         ? 'Agronomist'
         : 'Farmer';
-  const isOfficer =
-    session?.role === 'extension_officer' || session?.role === 'agronomist';
 
   return (
     <SafeAreaView
@@ -218,7 +210,7 @@ export default function PassportScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <TopBarHeader
         title={isOfficer ? 'Evidence Passports' : 'Scan My Plot'}
-        subtitle={`${selectedCell.zoneName} · ${roleLabel}`}
+        subtitle={selectedCell.zoneName}
         leftAction={{
           id: 'back-tools',
           icon: {
@@ -229,32 +221,6 @@ export default function PassportScreen() {
           onPress: () => router.back(),
           accessibilityLabel: 'Back to Tools',
         }}
-        rightActions={
-          isOfficer
-            ? [
-                {
-                  id: 'reset-tier',
-                  icon: {
-                    ios: 'shield.checkered',
-                    android: 'verified_user',
-                    web: 'verified_user',
-                  },
-                  onPress: () => setTierFilter('all'),
-                  accessibilityLabel: 'Show all evidence tiers',
-                },
-                {
-                  id: 'sign-out',
-                  icon: {
-                    ios: 'rectangle.portrait.and.arrow.right',
-                    android: 'logout',
-                    web: 'logout',
-                  },
-                  onPress: () => void signOut(),
-                  accessibilityLabel: 'Sign out and switch role',
-                },
-              ]
-            : undefined
-        }
       />
 
       <ScrollView
@@ -366,32 +332,6 @@ export default function PassportScreen() {
           </>
         ) : null}
 
-        <View style={styles.glossaryHeader}>
-          <Heading title="Plain-Language Glossary" />
-          <View
-            style={[
-              styles.countBadge,
-              { backgroundColor: theme.surfaceSubtle },
-            ]}>
-            <ThemedText type="code" themeColor="secondary">
-              TAP TO EXPAND
-            </ThemedText>
-          </View>
-        </View>
-
-        <View style={styles.glossaryList}>
-          {GLOSSARY_ITEMS.map((entry) => (
-            <Collapsible key={entry.term} title={entry.term}>
-              <View style={styles.glossaryBody}>
-                <ThemedText type="default">{entry.plainMeaning}</ThemedText>
-                <ThemedText type="small" themeColor="secondary">
-                  Why it matters: {entry.whyItMatters}
-                </ThemedText>
-              </View>
-            </Collapsible>
-          ))}
-        </View>
-
         <View
           style={[
             styles.passportCard,
@@ -406,12 +346,8 @@ export default function PassportScreen() {
             onPress={() => setShowOutcomeForm((v) => !v)}
             style={styles.cardHeader}>
             <View style={styles.flexOne}>
-              <Label>EXTENSION OFFICER VERIFICATION</Label>
               <ThemedText type="sectionTitle">
-                Submit Field Outcome Check
-              </ThemedText>
-              <ThemedText type="small" themeColor="mutedText">
-                Saved for extension-officer review before model recalibration
+                {isOfficer ? 'Submit Field Outcome Check' : 'Log Plot Check'}
               </ThemedText>
             </View>
             <View
@@ -427,10 +363,6 @@ export default function PassportScreen() {
 
           {showOutcomeForm && (
             <View style={styles.outcomeBody}>
-              <Label>
-                SEASON &amp; GROUND COVER OBSERVED ({selectedCell.cellId})
-              </Label>
-
               <View style={styles.visionScanRow}>
                 <Pressable
                   onPress={() => void handleScanPlot('camera')}
@@ -447,7 +379,7 @@ export default function PassportScreen() {
                   <ThemedText
                     type="smallBold"
                     style={{ color: theme.personal.ink }}>
-                    {isScanningPlot ? 'Scanning…' : 'Scan Plot (Camera)'}
+                    {isScanningPlot ? 'Scanning…' : 'Camera'}
                   </ThemedText>
                 </Pressable>
                 <Pressable
@@ -482,9 +414,8 @@ export default function PassportScreen() {
                   />
                   <View style={styles.visionResultText}>
                     <ThemedText type="smallBold">
-                      On-device scan: {scanPrediction.soilCover} cover (
-                      {Math.round(scanPrediction.confidence * 100)}% conf ·{' '}
-                      {scanPrediction.inferenceMs}ms)
+                      {scanPrediction.soilCover} cover (
+                      {Math.round(scanPrediction.confidence * 100)}%)
                     </ThemedText>
                     <ThemedText type="code" style={{ color: theme.secondary }}>
                       Canopy {scanPrediction.canopyPct}% · Mulch{' '}
@@ -523,19 +454,36 @@ export default function PassportScreen() {
                 }
               />
               <Field
-                label="Field Observation Notes"
+                label="Notes"
                 value={outcomeNotes}
                 onChangeText={setOutcomeNotes}
-                placeholder="Optional notes (e.g., Cowpea relay kept soil moist)"
+                placeholder="Optional field notes..."
                 multiline
                 style={styles.outcomeInput}
               />
               <Button
-                title="Submit Field Observation"
+                title="Save Check"
                 onPress={() => void handleSubmitOutcome()}
               />
             </View>
           )}
+        </View>
+
+        <View style={styles.glossaryHeader}>
+          <Heading title="Glossary" />
+        </View>
+
+        <View style={styles.glossaryList}>
+          {GLOSSARY_ITEMS.map((entry) => (
+            <Collapsible key={entry.term} title={entry.term}>
+              <View style={styles.glossaryBody}>
+                <ThemedText type="default">{entry.plainMeaning}</ThemedText>
+                <ThemedText type="small" themeColor="secondary">
+                  Why it matters: {entry.whyItMatters}
+                </ThemedText>
+              </View>
+            </Collapsible>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
