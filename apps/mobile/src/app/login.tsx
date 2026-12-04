@@ -1,4 +1,3 @@
-import { Lock, Phone, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -52,22 +51,9 @@ export default function LoginScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
           <View style={styles.brandHeader}>
-            <View
-              style={[
-                styles.brandBadge,
-                { backgroundColor: theme.personal.surface },
-              ]}>
-              <ShieldCheck size={20} color={theme.personal.ink} />
-              <ThemedText
-                type="smallBold"
-                style={{ color: theme.personal.ink }}>
-                FIELD SHIFT · ASHANTI PILOT
-              </ThemedText>
-            </View>
-            <Heading title="Sign in with Phone & PIN" />
+            <Heading title="Field Shift" />
             <ThemedText type="small" style={{ color: theme.secondary }}>
-              Offline-ready role access for smallholders, MoFA extension
-              officers, and CSIR-CRI agronomists.
+              Sign in with your phone number and PIN.
             </ThemedText>
           </View>
 
@@ -80,42 +66,30 @@ export default function LoginScreen() {
                 borderColor: theme.border,
               },
             ]}>
-            <View style={styles.fieldRow}>
-              <View style={styles.fieldHeader}>
-                <Phone size={14} color={theme.secondary} />
-                <Label>PHONE NUMBER</Label>
-              </View>
-              <Field
-                label=""
-                value={phone}
-                onChangeText={(text) => {
-                  setPhone(text);
-                  setError(null);
-                }}
-                keyboardType="phone-pad"
-                placeholder="0512345601"
-                autoCapitalize="none"
-              />
-            </View>
+            <Field
+              label="Phone number"
+              value={phone}
+              onChangeText={(text) => {
+                setPhone(text);
+                setError(null);
+              }}
+              keyboardType="phone-pad"
+              placeholder="0512345601"
+              autoCapitalize="none"
+            />
 
-            <View style={styles.fieldRow}>
-              <View style={styles.fieldHeader}>
-                <Lock size={14} color={theme.secondary} />
-                <Label>4-DIGIT PIN</Label>
-              </View>
-              <Field
-                label=""
-                value={pin}
-                onChangeText={(text) => {
-                  setPin(text.replace(/\D/g, '').slice(0, 4));
-                  setError(null);
-                }}
-                keyboardType="number-pad"
-                maxLength={4}
-                secureTextEntry
-                placeholder="••••"
-              />
-            </View>
+            <Field
+              label="4-digit PIN"
+              value={pin}
+              onChangeText={(text) => {
+                setPin(text.replace(/\D/g, '').slice(0, 4));
+                setError(null);
+              }}
+              keyboardType="number-pad"
+              maxLength={4}
+              secureTextEntry
+              placeholder="••••"
+            />
 
             {error && (
               <View
@@ -147,7 +121,7 @@ export default function LoginScreen() {
                 borderColor: theme.border,
               },
             ]}>
-            <Label>CHALLENGE DEMO CREDENTIALS (TAP TO FILL)</Label>
+            <Label>DEMO ACCOUNTS</Label>
             <View style={styles.demoList}>
               {DEMO_ACCOUNTS.map((acct) => {
                 const isSelected =
@@ -221,30 +195,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   brandHeader: {
-    gap: 8,
-  },
-  brandBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: roofiRadii.pill,
   },
   card: {
     padding: roofiSpacing[5],
     borderRadius: roofiRadii.xl,
     borderWidth: 1,
     gap: 14,
-  },
-  fieldRow: {
-    gap: 6,
-  },
-  fieldHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   errorBox: {
     padding: 10,
