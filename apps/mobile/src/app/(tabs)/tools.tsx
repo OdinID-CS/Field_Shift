@@ -179,13 +179,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
   },
   iconBox: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -194,8 +195,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   toolTitle: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontWeight: '500',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: 15,
   },
   infoNote: {

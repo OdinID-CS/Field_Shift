@@ -404,9 +404,9 @@ const styles = StyleSheet.create({
   },
   scaleLauncherCard: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
-    gap: 12,
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
+    gap: 14,
   },
   scaleLauncherTop: {
     flexDirection: 'row',
@@ -432,17 +432,18 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
   },
   scaleLauncherBtn: {
-    minHeight: 46,
-    borderRadius: roofiRadii.pill,
+    height: 46,
+    borderRadius: roofiRadii.lg,
+    borderCurve: 'continuous',
     paddingHorizontal: roofiSpacing[4],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   scaleLauncherBtnText: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontSize: 13,
-    fontWeight: '500',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 13.5,
+    letterSpacing: -0.1,
   },
   pressed: { opacity: 0.75 },
 });

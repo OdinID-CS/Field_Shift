@@ -199,8 +199,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: roofiSpacing[5],
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    borderRadius: roofiRadii['2xl'],
+    borderCurve: 'continuous',
     gap: 14,
   },
   errorBox: {
@@ -212,9 +212,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   demoChip: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: roofiRadii.md,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: roofiRadii.lg,
+    borderCurve: 'continuous',
     borderWidth: 1,
   },
   demoChipMain: {
