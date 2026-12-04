@@ -439,11 +439,6 @@ export default function CalendarScreen() {
               CardShadow,
               {
                 backgroundColor: theme.surface,
-                borderColor: theme.border,
-                borderLeftWidth: win.bareFieldRisk ? 4 : 1,
-                borderLeftColor: win.bareFieldRisk
-                  ? theme.primary
-                  : theme.border,
               },
             ]}>
             <View style={styles.windowTopRow}>
@@ -560,8 +555,8 @@ const styles = StyleSheet.create({
   },
   windowCard: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: 12,
   },
   windowTopRow: {
@@ -644,7 +639,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: roofiRadii.pill,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
   chartBodyWrap: {
     paddingTop: 6,

@@ -419,10 +419,6 @@ export default function CompareScreen() {
                   CardShadow,
                   {
                     backgroundColor: theme.surface,
-                    borderColor: theme.border,
-                    borderLeftWidth: rankPos === 0 ? 4 : 1,
-                    borderLeftColor:
-                      rankPos === 0 ? theme.primary : theme.border,
                   },
                 ]}>
                 <CropSequenceStrip
@@ -649,8 +645,8 @@ const styles = StyleSheet.create({
   },
   editorCard: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: 12,
   },
   weightRow: {
@@ -684,8 +680,8 @@ const styles = StyleSheet.create({
   },
   strategyCard: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: 12,
   },
   cardMetaRow: {
@@ -710,10 +706,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   expandToggle: {
-    minHeight: 40,
-    paddingVertical: 9,
+    minHeight: 42,
+    paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: roofiRadii.pill,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
