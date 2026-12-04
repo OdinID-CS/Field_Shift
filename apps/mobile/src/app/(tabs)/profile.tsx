@@ -60,10 +60,7 @@ export default function ProfileScreen() {
     <SafeAreaView
       edges={['top']}
       style={[styles.safe, { backgroundColor: theme.colors.background }]}>
-      <TopBarHeader
-        title="Profile"
-        subtitle={`${selectedCell.zoneName} · ${roleLabel}`}
-      />
+      <TopBarHeader title="Profile" />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -222,11 +219,11 @@ export default function ProfileScreen() {
           <View style={styles.rowBetween}>
             <View style={styles.flexOne}>
               <ThemedText style={styles.cardTitle}>
-                Offline Pack & Sync
+                Data Sync
               </ThemedText>
               <ThemedText type="small" themeColor="secondary">
-                {isConnected ? 'Online' : 'Offline'} · Source: {dataSourceMode}
-                {queuedLogsCount > 0 ? ` · ${queuedLogsCount} queued` : ''}
+                {isConnected ? 'Online' : 'Offline'}
+                {queuedLogsCount > 0 ? ` · ${queuedLogsCount} pending` : ''}
               </ThemedText>
               {lastSyncedAt ? (
                 <ThemedText type="small" themeColor="mutedText">
@@ -273,7 +270,7 @@ export default function ProfileScreen() {
               fontWeight: '500',
               fontSize: 14,
             }}>
-            Switch Role / Sign Out
+            Sign Out
           </ThemedText>
         </Pressable>
       </ScrollView>
