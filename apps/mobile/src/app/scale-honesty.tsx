@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlannerIcon } from '@/components/icons';
 import { ScaleFootprintDiagram } from '@/components/scale-footprint-diagram';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Heading, Label } from '@/components/ui';
+import { Heading, Label } from '@/components/ui';
 import {
   DEFAULT_FARM_AREA_HA,
   evaluateMobileScaleHonesty,
@@ -80,7 +80,7 @@ export default function ScaleHonestyScreen() {
         </Pressable>
 
         <View style={styles.topBarTitleCol}>
-          <Label>SPATIAL RESOLUTION AUDIT · {selectedCell.cellId}</Label>
+          <Label>{selectedCell.cellId}</Label>
           <Heading title="Scale Honesty" />
         </View>
 
@@ -271,16 +271,7 @@ export default function ScaleHonestyScreen() {
 
         {/* Full 7-Dataset Sensor Audit */}
         <View style={styles.sectionHeader}>
-          <Heading title="Sensor Resolution Breakdown" />
-          <View
-            style={[
-              styles.countBadge,
-              { backgroundColor: theme.surfaceSubtle },
-            ]}>
-            <ThemedText type="code" themeColor="secondary">
-              {scaleAssessment.length} DATASETS
-            </ThemedText>
-          </View>
+          <Heading title="Sensor Resolution" />
         </View>
 
         <View
@@ -368,8 +359,6 @@ export default function ScaleHonestyScreen() {
             );
           })}
         </View>
-
-        <Button title="Back to Field Pulse" onPress={handleBack} />
       </ScrollView>
     </SafeAreaView>
   );
