@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   LayoutChangeEvent,
   Platform,
@@ -8,16 +8,25 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
 import { PlannerIcon } from '@/components/icons';
+import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import {
+  brandPalette,
   CardShadow,
   Radii,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
+  rvemMotion,
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -270,6 +279,51 @@ export function SegmentedPillBar<T extends string>({
   onSelect: (id: T) => void;
 }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
+  const isDark = theme.background === '#111214';
+
+  const resolvedActiveBg = isDark
+    ? brandPalette.ultramarineBlue
+    : brandPalette.chineseBlack;
+  const resolvedActiveFg = '#FFFFFF';
+
+  const layoutsRef = useRef<
+    Record<string, { x: number; width: number; height: number }>
+  >({});
+  const initializedRef = useRef(false);
+
+  const pillX = useSharedValue(0);
+  const pillWidth = useSharedValue(0);
+  const pillHeight = useSharedValue(38);
+  const pillOpacity = useSharedValue(0);
+
+  const syncPill = (key: string) => {
+    const frame = layoutsRef.current[key];
+    if (!frame) return;
+    if (!initializedRef.current || reduceMotion) {
+      pillX.value = frame.x;
+      pillWidth.value = frame.width;
+      pillHeight.value = frame.height;
+      initializedRef.current = true;
+    } else {
+      pillX.value = withSpring(frame.x, rvemMotion.spring);
+      pillWidth.value = withSpring(frame.width, rvemMotion.spring);
+      pillHeight.value = frame.height;
+    }
+    pillOpacity.value = 1;
+  };
+
+  useEffect(() => {
+    syncPill(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, reduceMotion]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    opacity: pillOpacity.value,
+    width: pillWidth.value,
+    height: pillHeight.value,
+    transform: [{ translateX: pillX.value }],
+  }));
 
   return (
     <View
@@ -278,41 +332,51 @@ export function SegmentedPillBar<T extends string>({
         styles.segmentedContainer,
         {
           backgroundColor: theme.surfaceSubtle,
-          borderColor: theme.border,
         },
       ]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.segmentedIndicator,
+          {
+            backgroundColor: resolvedActiveBg,
+          },
+          indicatorStyle,
+        ]}
+      />
       {options.map((opt) => {
         const active = opt.id === selectedId;
+        const handleLayout = (e: LayoutChangeEvent) => {
+          const { x, width, height } = e.nativeEvent.layout;
+          layoutsRef.current[opt.id] = { x, width, height };
+          if (opt.id === selectedId) {
+            syncPill(opt.id);
+          }
+        };
+
         return (
-          <Pressable
+          <PressableScale
             key={opt.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            pressedScale={0.98}
+            onLayout={handleLayout}
             onPress={() => onSelect(opt.id)}
-            style={({ pressed }) => [
-              styles.segmentedOption,
-              active && {
-                backgroundColor: theme.surface,
-                shadowColor: theme.foreground,
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.06,
-                shadowRadius: 4,
-                elevation: 1,
-              },
-              pressed && styles.pressed,
-            ]}>
+            style={styles.segmentedOption}>
             <Text
               numberOfLines={1}
               style={[
                 styles.segmentedText,
                 {
-                  color: active ? theme.foreground : theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  color: active ? resolvedActiveFg : theme.secondary,
+                  fontFamily: active
+                    ? roofiTypography.fontFamily.bodyBold
+                    : roofiTypography.fontFamily.body,
                 },
               ]}>
               {opt.label}
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -1110,16 +1174,16 @@ const styles = StyleSheet.create({
   iconButton: {
     width: 40,
     height: 40,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
   primaryCircleButton: {
     width: 40,
     height: 40,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1133,25 +1197,34 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   segmentedContainer: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-    padding: 4,
-    gap: 4,
+    borderRadius: 19,
+    borderCurve: 'continuous',
+    padding: 5,
+  },
+  segmentedIndicator: {
+    position: 'absolute',
+    left: 0,
+    top: 5,
+    borderRadius: 14,
+    borderCurve: 'continuous',
   },
   segmentedOption: {
     flex: 1,
     minHeight: 38,
-    paddingVertical: 8,
+    paddingVertical: 9,
     paddingHorizontal: 10,
-    borderRadius: roofiRadii.pill,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 1,
   },
   segmentedText: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12.5,
+    letterSpacing: -0.15,
   },
   kpiCard: {
     flex: 1,
@@ -1159,7 +1232,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
     gap: 12,
   },
@@ -1167,6 +1240,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1180,8 +1254,8 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: 12,
   },
   heroTopRow: {
@@ -1337,7 +1411,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
     gap: 12,
   },
@@ -1345,6 +1419,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
