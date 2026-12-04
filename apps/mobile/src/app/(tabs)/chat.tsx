@@ -53,11 +53,10 @@ const CHAT_HISTORY_STORAGE_KEY = 'fieldshift_plot_chat_history_v1';
 const PLOT_PICKED_STORAGE_KEY = 'fieldshift_chat_plot_picked_v1';
 
 const QUICK_PROMPTS = [
-  'Best rotation for my cell',
+  'Best rotation',
   'Compare options',
   'Planting dates',
-  'Switch zone / farm size',
-  'Test severe drought risk',
+  'Drought risk',
   'Explain in Twi',
 ];
 
@@ -71,9 +70,7 @@ function buildWelcomeMessage(
     return {
       id: `welcome-${cellId}`,
       role: 'assistant',
-      content:
-        'Akwaaba! Which plot are you working on today? Pick your plot and farm size below.',
-      modelUsed: 'ScalarField Advisor',
+      content: 'Akwaaba! Pick your plot and farm size below to get started.',
       widget: {
         type: 'zone_picker',
         currentCellId: cellId,
@@ -84,8 +81,7 @@ function buildWelcomeMessage(
   return {
     id: `welcome-${cellId}`,
     role: 'assistant',
-    content: `Akwaaba! This is your chat for ${zoneName}. Ask a question or tap an option below.`,
-    modelUsed: 'ScalarField Advisor',
+    content: `Akwaaba! Ask anything about ${zoneName} or tap an option above.`,
   };
 }
 
@@ -461,7 +457,7 @@ export default function FarmerChatModal() {
               }}>
               {isOfficer
                 ? `${selectedCell.cellId} · ${farmAreaHa.toFixed(1)} ha`
-                : `${selectedCell.zoneName.split(' ')[0]} · ${farmAreaHa.toFixed(1)} ha`}
+                : `${farmAreaHa.toFixed(1)} ha`}
             </Text>
           </View>
         </View>
@@ -685,18 +681,6 @@ export default function FarmerChatModal() {
                     }}>
                     {msg.content}
                   </Text>
-                  {!isUser && msg.modelUsed && (
-                    <Text
-                      style={{
-                        marginTop: 6,
-                        color: colors.textMuted,
-                        fontFamily: roofiTypography.fontFamily.body,
-                        fontSize: 10.5,
-                      }}>
-                      {msg.modelUsed}
-                      {msg.pipelineSource ? ` · ${msg.pipelineSource}` : ''}
-                    </Text>
-                  )}
                 </View>
               )}
 
@@ -719,13 +703,12 @@ export default function FarmerChatModal() {
                     }}>
                     <Text
                       style={{
-                        color: brandPalette.ultramarineBlue,
-                        fontFamily: roofiTypography.fontFamily.body,
-                        fontSize: 11,
-                        textTransform: 'uppercase',
-                        letterSpacing: 0.6,
+                        color: colors.text,
+                        fontFamily: roofiTypography.fontFamily.displayMedium,
+                        fontSize: 15,
+                        flex: 1,
                       }}>
-                      Pipeline Result · {msg.resultCard.cellId}
+                      {msg.resultCard.topStrategyName}
                     </Text>
                     <Text
                       style={{
@@ -733,18 +716,9 @@ export default function FarmerChatModal() {
                         fontFamily: roofiTypography.fontFamily.body,
                         fontSize: 12,
                       }}>
-                      {Math.round(msg.resultCard.topProbabilityFirst * 100)}% Rank-1
+                      {Math.round(msg.resultCard.topProbabilityFirst * 100)}% fit
                     </Text>
                   </View>
-
-                  <Text
-                    style={{
-                      color: colors.text,
-                      fontFamily: roofiTypography.fontFamily.displayMedium,
-                      fontSize: 15,
-                    }}>
-                    {msg.resultCard.topStrategyName}
-                  </Text>
                   <Text
                     style={{
                       color: colors.textMuted,
@@ -833,30 +807,7 @@ export default function FarmerChatModal() {
                           fontFamily: roofiTypography.fontFamily.body,
                           fontSize: 12,
                         }}>
-                        Compare options
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={handleOpenCalendarInChat}
-                      style={({ pressed }) => ({
-                        paddingVertical: 9,
-                        paddingHorizontal: 12,
-                        borderRadius: roofiRadii.pill,
-                        backgroundColor: colors.background,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        alignItems: 'center',
-                        opacity: pressed ? 0.75 : 1,
-                      })}>
-                      <Text
-                        style={{
-                          color: colors.text,
-                          fontFamily: roofiTypography.fontFamily.body,
-                          fontSize: 12,
-                        }}>
-                        Planting dates
+                        Compare
                       </Text>
                     </Pressable>
                   </View>
@@ -922,7 +873,7 @@ export default function FarmerChatModal() {
                 fontFamily: roofiTypography.fontFamily.body,
                 fontSize: 13,
               }}>
-              Running 2,000 Monte Carlo simulations...
+              Thinking...
             </Text>
           </View>
         )}
@@ -946,7 +897,7 @@ export default function FarmerChatModal() {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder="Ask about drought, soil, crop rotation, or Twi..."
+          placeholder="Ask about your farm..."
           placeholderTextColor={colors.textMuted}
           multiline
           maxLength={600}
