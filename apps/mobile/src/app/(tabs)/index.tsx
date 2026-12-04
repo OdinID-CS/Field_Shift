@@ -5,12 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   KpiMetricCard,
-  SmartInsightCard,
   TopSearchRegionHeader,
 } from '@/components/design-system';
 import { PlannerIcon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
-import { Heading, Label } from '@/components/ui';
+import { Label } from '@/components/ui';
 import {
   BottomTabInset,
   CardShadow,
@@ -19,7 +18,6 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { useAuth } from '@/hooks/use-auth';
 import { usePilotState } from '@/hooks/use-pilot-state';
 import { useTheme } from '@/hooks/use-theme';
 import { toast } from '@/lib/toast';
@@ -79,9 +77,6 @@ const CELL_METRICS: Record<
 export default function HomeScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { session } = useAuth();
-  const isOfficer =
-    session?.role === 'extension_officer' || session?.role === 'agronomist';
   const {
     cells,
     selectedCell,
@@ -154,7 +149,6 @@ export default function HomeScreen() {
           }}>
           {cells.map((cell) => {
             const selected = cell.cellId === selectedCell.cellId;
-            const shortName = cell.zoneName.split(' ')[0];
             return (
               <Pressable
                 key={cell.cellId}
@@ -187,7 +181,7 @@ export default function HomeScreen() {
                       fontSize: 13.5,
                       fontWeight: selected ? '600' : '400',
                     }}>
-                    {shortName} · {cell.zoneName}
+                    {cell.zoneName}
                   </Text>
                   <Text
                     style={{
@@ -205,7 +199,7 @@ export default function HomeScreen() {
                     fontSize: 12,
                     fontWeight: selected ? '600' : '400',
                   }}>
-                  {selected ? 'Active' : cell.cellId.replace('ASH_', '')}
+                  {selected ? 'Active' : ''}
                 </Text>
               </Pressable>
             );
@@ -282,16 +276,10 @@ export default function HomeScreen() {
                 <PlannerIcon name="zap" size={20} color={theme.sage.ink} />
               </View>
               <View style={styles.flexOne}>
-                <Label>TOP SUGGESTED PLAN</Label>
+                <Label>SUGGESTED PLAN</Label>
                 <ThemedText type="sectionTitle">{topPlan.name}</ThemedText>
                 <ThemedText type="small" themeColor="secondary">
                   {topPlan.sequence}
-                  {topPlan.expectedBenefits[0]
-                    ? ` · ${topPlan.expectedBenefits[0].replace(
-                        /Biological nitrogen fixation \(~30-60 kg N\/ha\) lowers urea dependence/i,
-                        'Natural nitrogen saves ~1–2 urea bags/ha',
-                      )}`
-                    : ''}
                 </ThemedText>
               </View>
             </View>
