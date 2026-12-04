@@ -218,8 +218,8 @@ export default function CompareScreen() {
       edges={['top']}
       style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <TopBarHeader
-        title={`Strategies (${strategies.length})`}
-        subtitle={`${selectedCell.cellId} · ${sourceBadge} · ${activeScenario.shortLabel}`}
+        title="Compare Plans"
+        subtitle={selectedCell.zoneName}
         leftAction={{
           id: 'back-tools',
           icon: {
@@ -240,20 +240,8 @@ export default function CompareScreen() {
                     android: 'tune',
                     web: 'tune',
                   },
-                  badgeDot: true,
                   onPress: () => setShowPriorityEditor((v) => !v),
                   accessibilityLabel: 'Toggle priority weight sliders',
-                },
-                {
-                  id: 'add-adjust',
-                  icon: {
-                    ios: 'plus',
-                    android: 'add',
-                    web: 'add',
-                  },
-                  variant: 'primary',
-                  onPress: () => setShowPriorityEditor((v) => !v),
-                  accessibilityLabel: 'Adjust farmer priorities',
                 },
               ]
             : undefined
@@ -270,36 +258,12 @@ export default function CompareScreen() {
         />
 
         <View style={styles.stressSection}>
-          <View style={styles.stressHeaderRow}>
-            <Label>CLIMATE STRESS &amp; ANALOG REPLAY</Label>
-            <View
-              style={[
-                styles.apiEnginePill,
-                {
-                  backgroundColor: remoteResult
-                    ? theme.sage.surface
-                    : theme.surfaceSubtle,
-                },
-              ]}>
-              <ThemedText
-                type="code"
-                style={{
-                  color: remoteResult ? theme.sage.ink : theme.secondary,
-                }}>
-                {remoteResult ? 'LIVE API · VERCEL' : 'LOCAL ENGINE'}
-              </ThemedText>
-            </View>
-          </View>
+          <Label>CLIMATE SCENARIO</Label>
           <SegmentedPillBar
             options={STRESS_PILL_OPTIONS}
             selectedId={stressId}
             onSelect={(id) => handleSelectStress(id as ClimateStressId)}
           />
-          {stressId !== 'baseline' && (
-            <ThemedText type="small" themeColor="mutedText">
-              Simulating: {activeScenario.label}
-            </ThemedText>
-          )}
         </View>
 
         {isOfficer ? (
@@ -471,12 +435,11 @@ export default function CompareScreen() {
                     <ThemedText type="sectionTitle">
                       {strategy.name}
                     </ThemedText>
-                    <ThemedText type="small" themeColor="mutedText">
-                      {selectedCell.cellId} ·{' '}
-                      {strategy.isBaseline
-                        ? 'Current baseline'
-                        : `Option #${rankPos + 1}`}
-                    </ThemedText>
+                    {strategy.isBaseline ? (
+                      <ThemedText type="small" themeColor="mutedText">
+                        Current baseline
+                      </ThemedText>
+                    ) : null}
                   </View>
 
                   <View style={styles.statusRight}>
@@ -491,17 +454,19 @@ export default function CompareScreen() {
                         ]}
                       />
                       <ThemedText type="smallBold">
-                        Rank #{rankPos + 1} · {probPct}% win
+                        #{rankPos + 1} · {probPct}% win
                       </ThemedText>
                     </View>
-                    <ThemedText type="small" themeColor="mutedText">
-                      {isOfficer
-                        ? `Mean rank ${stability.meanRank[sIdx].toFixed(2)}`
-                        : 'High consistency'}
-                      {stressId !== 'baseline'
-                        ? ` · ${deltaPct >= 0 ? `+${deltaPct}` : deltaPct}% vs base`
-                        : ''}
-                    </ThemedText>
+                    {isOfficer || stressId !== 'baseline' ? (
+                      <ThemedText type="small" themeColor="mutedText">
+                        {isOfficer
+                          ? `Mean rank ${stability.meanRank[sIdx].toFixed(2)}`
+                          : ''}
+                        {stressId !== 'baseline'
+                          ? `${isOfficer ? ' · ' : ''}${deltaPct >= 0 ? `+${deltaPct}` : deltaPct}% vs base`
+                          : ''}
+                      </ThemedText>
+                    ) : null}
                   </View>
                 </View>
 
@@ -589,9 +554,7 @@ export default function CompareScreen() {
                     pressed && styles.pressed,
                   ]}>
                   <ThemedText type="smallBold" themeColor="secondary">
-                    {isExpanded
-                      ? 'Hide agronomic breakdown'
-                      : 'View benefits, gaps & local checks'}
+                    {isExpanded ? 'Hide details' : 'Details'}
                   </ThemedText>
                 </Pressable>
 
