@@ -23,29 +23,28 @@ function AuthenticatedShell() {
     <>
       <AnimatedSplashOverlay />
       <Stack screenOptions={{ headerShown: false }}>
-        {!session ? (
+        <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />
-        ) : (
-          <>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="calendar"
-              options={{ animation: 'slide_from_right' }}
-            />
-            <Stack.Screen
-              name="compare"
-              options={{ animation: 'slide_from_right' }}
-            />
-            <Stack.Screen
-              name="passport"
-              options={{ animation: 'slide_from_right' }}
-            />
-            <Stack.Screen
-              name="scale-honesty"
-              options={{ animation: 'slide_from_right' }}
-            />
-          </>
-        )}
+        </Stack.Protected>
+        <Stack.Protected guard={Boolean(session)}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="calendar"
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
+            name="compare"
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
+            name="passport"
+            options={{ animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
+            name="scale-honesty"
+            options={{ animation: 'slide_from_right' }}
+          />
+        </Stack.Protected>
       </Stack>
       <Toaster position="top-center" theme="system" />
     </>
