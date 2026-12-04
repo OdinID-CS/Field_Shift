@@ -1,11 +1,13 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBarHeader } from '@/components/design-system';
 import { PlannerIcon } from '@/components/icons';
+import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import {
   BottomTabInset,
+  brandPalette,
   CardShadow,
   MaxContentWidth,
   roofiRadii,
@@ -24,7 +26,8 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export default function ProfileScreen() {
-  const theme = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
   const { session, signOut } = useAuth();
   const {
     cells,
@@ -32,7 +35,6 @@ export default function ProfileScreen() {
     selectCell,
     farmAreaHa,
     setFarmAreaHa,
-    dataSourceMode,
     lastSyncedAt,
     queuedLogsCount,
     isConnected,
@@ -40,16 +42,16 @@ export default function ProfileScreen() {
     refreshLivePilotData,
   } = usePilotState();
 
-  const roleLabel = session ? (ROLE_LABELS[session.role] ?? session.role) : 'Guest';
+  const roleLabel = session
+    ? (ROLE_LABELS[session.role] ?? session.role)
+    : 'Guest';
 
   const handleSync = async () => {
     await refreshLivePilotData();
     if (!isConnected) {
       toast.warning(
         'Offline',
-        queuedLogsCount > 0
-          ? `${queuedLogsCount} saved on phone`
-          : undefined,
+        queuedLogsCount > 0 ? `${queuedLogsCount} saved on phone` : undefined,
       );
     } else {
       toast.success('Synced', 'Data is up to date.');
@@ -59,7 +61,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView
       edges={['top']}
-      style={[styles.safe, { backgroundColor: theme.colors.background }]}>
+      style={[styles.safe, { backgroundColor: colors.background }]}>
       <TopBarHeader title="Profile" />
 
       <ScrollView
@@ -69,29 +71,29 @@ export default function ProfileScreen() {
         <View
           style={[
             styles.card,
-            CardShadow,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-            },
+            !isDark && CardShadow,
+            { backgroundColor: colors.surface },
           ]}>
           <View style={styles.rowBetween}>
             <View style={styles.accountLeft}>
               <View
                 style={[
-                  styles.avatarCircle,
-                  { backgroundColor: theme.colors.personal.surface },
+                  styles.avatarSquircle,
+                  { backgroundColor: colors.electricBlue.surface },
                 ]}>
                 <PlannerIcon
                   name="profile"
-                  size={20}
-                  color={theme.colors.personal.ink}
+                  size={21}
+                  color={colors.electricBlue.ink}
+                  strokeWidth={2.1}
                 />
               </View>
               <View style={styles.flexOne}>
-                <ThemedText style={styles.cardTitle}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.displayName, { color: colors.foreground }]}>
                   {session?.displayName ?? 'Ashanti Farmer'}
-                </ThemedText>
+                </Text>
                 <ThemedText type="small" themeColor="secondary">
                   {session?.phone ?? 'Offline Demo'}
                 </ThemedText>
@@ -99,18 +101,16 @@ export default function ProfileScreen() {
             </View>
             <View
               style={[
-                styles.roleBadge,
-                { backgroundColor: theme.colors.sage.surface },
+                styles.statusBadge,
+                { backgroundColor: colors.electricGreen.surface },
               ]}>
-              <ThemedText
-                type="small"
-                style={{
-                  color: theme.colors.sage.ink,
-                  fontFamily: roofiTypography.fontFamily.body,
-                  fontWeight: '500',
-                }}>
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  { color: colors.electricGreen.ink },
+                ]}>
                 {roleLabel}
-              </ThemedText>
+              </Text>
             </View>
           </View>
         </View>
@@ -119,160 +119,175 @@ export default function ProfileScreen() {
         <View
           style={[
             styles.card,
-            CardShadow,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-            },
+            !isDark && CardShadow,
+            { backgroundColor: colors.surface },
           ]}>
-          <ThemedText style={styles.cardTitle}>My Farm Location</ThemedText>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+            Farm Location
+          </Text>
           <View style={styles.cellChipsWrap}>
             {cells.map((cell) => {
               const active = cell.cellId === selectedCell.cellId;
               return (
-                <Pressable
+                <PressableScale
                   key={cell.cellId}
                   accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  pressedScale={0.96}
                   onPress={() => selectCell(cell.cellId)}
                   style={[
                     styles.cellChip,
                     {
                       backgroundColor: active
-                        ? theme.colors.foreground
-                        : theme.colors.surfaceSubtle,
-                      borderColor: active
-                        ? theme.colors.foreground
-                        : theme.colors.border,
+                        ? brandPalette.electricBlue
+                        : colors.surfaceSubtle,
                     },
                   ]}>
-                  <ThemedText
-                    type="small"
+                  <Text
                     style={{
-                      color: active
-                        ? theme.colors.background
-                        : theme.colors.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                      fontWeight: '500',
+                      color: active ? '#FFFFFF' : colors.secondary,
+                      fontFamily: active
+                        ? roofiTypography.fontFamily.bodyBold
+                        : roofiTypography.fontFamily.body,
+                      fontSize: 12.5,
                     }}>
                     {cell.zoneName}
-                  </ThemedText>
-                </Pressable>
+                  </Text>
+                </PressableScale>
               );
             })}
           </View>
 
-          <View
-            style={[
-              styles.divider,
-              { backgroundColor: theme.colors.border },
-            ]}
-          />
+          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
           <View style={styles.rowBetween}>
             <View style={styles.flexOne}>
-              <ThemedText style={styles.cardSubTitle}>Farm Size</ThemedText>
-              <ThemedText type="small" themeColor="secondary">
-                {farmAreaHa.toFixed(1)} hectares
-              </ThemedText>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+                Farm Size
+              </Text>
+              <Text style={[styles.areaValue, { color: colors.electricBlue.ink }]}>
+                {farmAreaHa.toFixed(1)} ha
+              </Text>
             </View>
             <View style={styles.stepperRow}>
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Decrease farm size"
+                pressedScale={0.93}
                 onPress={() => setFarmAreaHa(Math.max(0.5, farmAreaHa - 0.5))}
                 style={[
                   styles.stepperBtn,
-                  {
-                    backgroundColor: theme.colors.surfaceSubtle,
-                    borderColor: theme.colors.border,
-                  },
+                  { backgroundColor: colors.surfaceSubtle },
                 ]}>
-                <ThemedText style={styles.stepperSymbol}>−</ThemedText>
-              </Pressable>
-              <Pressable
+                <Text
+                  style={[styles.stepperSymbol, { color: colors.foreground }]}>
+                  −
+                </Text>
+              </PressableScale>
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Increase farm size"
+                pressedScale={0.93}
                 onPress={() => setFarmAreaHa(Math.min(50, farmAreaHa + 0.5))}
                 style={[
                   styles.stepperBtn,
-                  {
-                    backgroundColor: theme.colors.surfaceSubtle,
-                    borderColor: theme.colors.border,
-                  },
+                  { backgroundColor: brandPalette.electricBlue },
                 ]}>
-                <ThemedText style={styles.stepperSymbol}>+</ThemedText>
-              </Pressable>
+                <Text style={[styles.stepperSymbol, { color: '#FFFFFF' }]}>
+                  +
+                </Text>
+              </PressableScale>
             </View>
           </View>
         </View>
 
-        {/* Offline & Sync Status */}
+        {/* Data Sync */}
         <View
           style={[
             styles.card,
-            CardShadow,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-            },
+            !isDark && CardShadow,
+            { backgroundColor: colors.surface },
           ]}>
           <View style={styles.rowBetween}>
             <View style={styles.flexOne}>
-              <ThemedText style={styles.cardTitle}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
                 Data Sync
-              </ThemedText>
-              <ThemedText type="small" themeColor="secondary">
-                {isConnected ? 'Online' : 'Offline'}
-                {queuedLogsCount > 0 ? ` · ${queuedLogsCount} pending` : ''}
-              </ThemedText>
+              </Text>
               {lastSyncedAt ? (
                 <ThemedText type="small" themeColor="mutedText">
                   Last synced: {lastSyncedAt}
                 </ThemedText>
               ) : null}
             </View>
+            <View
+              style={[
+                styles.statusBadge,
+                {
+                  backgroundColor: isConnected
+                    ? colors.electricGreen.surface
+                    : colors.electricYellow.surface,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  {
+                    color: isConnected
+                      ? colors.electricGreen.ink
+                      : colors.electricYellow.ink,
+                  },
+                ]}>
+                {isConnected
+                  ? queuedLogsCount > 0
+                    ? `${queuedLogsCount} pending`
+                    : 'Online'
+                  : 'Offline'}
+              </Text>
+            </View>
           </View>
 
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             disabled={isSyncing}
+            pressedScale={0.97}
             onPress={() => void handleSync()}
-            style={({ pressed }) => [
+            style={[
               styles.actionBtn,
               {
-                backgroundColor: theme.colors.primary,
-                opacity: isSyncing || pressed ? 0.78 : 1,
+                backgroundColor: isSyncing
+                  ? colors.surfaceSubtle
+                  : brandPalette.electricBlue,
               },
             ]}>
-            <PlannerIcon name="repeat" size={16} color="#FFFFFF" />
-            <ThemedText style={styles.actionBtnText}>
+            <PlannerIcon
+              name="repeat"
+              size={16}
+              color={isSyncing ? colors.mutedText : '#FFFFFF'}
+              strokeWidth={2.1}
+            />
+            <Text
+              style={[
+                styles.actionBtnText,
+                { color: isSyncing ? colors.mutedText : '#FFFFFF' },
+              ]}>
               {isSyncing ? 'Syncing...' : 'Sync Farm Data'}
-            </ThemedText>
-          </Pressable>
+            </Text>
+          </PressableScale>
         </View>
 
-        {/* Sign Out / Switch Role */}
-        <Pressable
+        {/* Sign Out */}
+        <PressableScale
           accessibilityRole="button"
+          pressedScale={0.97}
           onPress={() => void signOut()}
-          style={({ pressed }) => [
+          style={[
             styles.signOutBtn,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              opacity: pressed ? 0.78 : 1,
-            },
+            { backgroundColor: colors.errorSurface },
           ]}>
-          <ThemedText
-            style={{
-              color: theme.colors.error,
-              fontFamily: roofiTypography.fontFamily.body,
-              fontWeight: '500',
-              fontSize: 14,
-            }}>
+          <Text style={[styles.signOutText, { color: colors.error }]}>
             Sign Out
-          </ThemedText>
-        </Pressable>
+          </Text>
+        </PressableScale>
       </ScrollView>
     </SafeAreaView>
   );
@@ -291,9 +306,9 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
-    gap: 12,
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
+    gap: 14,
   },
   rowBetween: {
     flexDirection: 'row',
@@ -307,28 +322,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  avatarSquircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   flexOne: { flex: 1, gap: 2 },
-  cardTitle: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontWeight: '500',
-    fontSize: 16,
+  displayName: {
+    fontFamily: roofiTypography.fontFamily.display,
+    fontSize: 18,
+    letterSpacing: -0.25,
   },
-  cardSubTitle: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontWeight: '500',
-    fontSize: 14,
+  sectionTitle: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 15,
+    letterSpacing: -0.15,
   },
-  roleBadge: {
+  areaValue: {
+    fontFamily: roofiTypography.fontFamily.display,
+    fontSize: 20,
+    letterSpacing: -0.3,
+  },
+  statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: roofiRadii.pill,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+  },
+  statusBadgeText: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 11.5,
   },
   cellChipsWrap: {
     flexDirection: 'row',
@@ -337,12 +363,12 @@ const styles = StyleSheet.create({
   },
   cellChip: {
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
   divider: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     width: '100%',
   },
   stepperRow: {
@@ -350,36 +376,41 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepperBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperSymbol: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontSize: 18,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 19,
+    lineHeight: 22,
   },
   actionBtn: {
-    minHeight: 44,
-    borderRadius: roofiRadii.pill,
+    height: 48,
+    borderRadius: roofiRadii.lg,
+    borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   actionBtnText: {
-    color: '#FFFFFF',
-    fontFamily: roofiTypography.fontFamily.body,
-    fontWeight: '500',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: 14,
+    letterSpacing: -0.1,
   },
   signOutBtn: {
-    minHeight: 46,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    height: 48,
+    borderRadius: roofiRadii.lg,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  signOutText: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 14,
   },
 });
