@@ -42,7 +42,7 @@ export default function ToolsScreen() {
     {
       id: 'calendar',
       title: 'Planting Calendar',
-      subtitle: 'Check wet seasons, dry spells, and planting windows for your farm.',
+      subtitle: 'Wet seasons & planting windows',
       icon: 'calendar',
       tintBg: theme.sage.surface,
       tintInk: theme.sage.ink,
@@ -51,7 +51,7 @@ export default function ToolsScreen() {
     {
       id: 'compare',
       title: 'Compare Crop Plans',
-      subtitle: 'Pick your priorities and compare 5 Ashanti crop rotations.',
+      subtitle: 'Compare 5 Ashanti crop rotations',
       icon: 'compare',
       tintBg: theme.personal.surface,
       tintInk: theme.personal.ink,
@@ -60,7 +60,7 @@ export default function ToolsScreen() {
     {
       id: 'scan',
       title: 'Scan My Plot',
-      subtitle: 'Take a photo offline to check ground cover and log an update.',
+      subtitle: 'Photo check for ground cover',
       icon: 'passport',
       tintBg: theme.gold.surface,
       tintInk: theme.gold.ink,
@@ -72,7 +72,7 @@ export default function ToolsScreen() {
     {
       id: 'scale',
       title: 'Scale Honesty Audit',
-      subtitle: 'Compare parcel hectares against 9 km SMAP & 30 m HLS footprints.',
+      subtitle: 'Parcel size vs. satellite pixels',
       icon: 'map',
       tintBg: theme.pair.surface,
       tintInk: theme.pair.ink,
@@ -80,8 +80,8 @@ export default function ToolsScreen() {
     },
     {
       id: 'passport',
-      title: 'Evidence Passports & M8 Review',
-      subtitle: 'Inspect dataset provenance, gaps, and grade officer outcomes.',
+      title: 'Evidence Passports',
+      subtitle: 'Data provenance & field checks',
       icon: 'document',
       tintBg: theme.sage.surface,
       tintInk: theme.sage.ink,
@@ -122,37 +122,18 @@ export default function ToolsScreen() {
       style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopBarHeader
         title="Tools"
-        subtitle={`${selectedCell.zoneName} · ${isOfficerOrAgronomist ? 'Officer & Farm Tools' : 'Farm Tools'}`}
+        subtitle={selectedCell.zoneName}
       />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.sectionHeader}>
-          <Heading title="Farm Tools" />
-        </View>
-
         <View style={styles.cardList}>{farmerTools.map(renderToolCard)}</View>
 
         {isOfficerOrAgronomist ? (
           <>
             <View style={styles.sectionHeader}>
-              <Heading title="Extension Officer Tools" />
-              <View
-                style={[
-                  styles.rolePill,
-                  { backgroundColor: theme.personal.surface },
-                ]}>
-                <ThemedText
-                  type="small"
-                  style={{
-                    color: theme.personal.ink,
-                    fontFamily: roofiTypography.fontFamily.body,
-                    fontWeight: '500',
-                  }}>
-                  {session?.role === 'agronomist' ? 'Agronomist' : 'Officer'}
-                </ThemedText>
-              </View>
+              <Heading title="Extension Officer" />
             </View>
 
             <View style={styles.cardList}>{officerTools.map(renderToolCard)}</View>
@@ -163,23 +144,7 @@ export default function ToolsScreen() {
               onSelectCell={selectCell}
             />
           </>
-        ) : (
-          <View
-            style={[
-              styles.infoNote,
-              {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.border,
-              },
-            ]}>
-            <PlannerIcon name="shield" size={16} color={theme.secondary} />
-            <ThemedText type="small" themeColor="secondary" style={styles.flexOne}>
-              Advanced satellite calibration, evidence audits, and outcome
-              grading are available when signed in as an Extension Officer or
-              Agronomist.
-            </ThemedText>
-          </View>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
