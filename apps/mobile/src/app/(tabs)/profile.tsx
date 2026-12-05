@@ -19,6 +19,7 @@ import {
 } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { usePilotState } from '@/hooks/use-pilot-state';
+import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -42,7 +43,22 @@ export default function ProfileScreen() {
     isSyncing,
     officerMode,
     setOfficerMode,
+    refreshLivePilotData,
   } = usePilotState();
+
+  const handleSync = async () => {
+    await refreshLivePilotData();
+    if (!isConnected) {
+      toast.warning(
+        'Offline',
+        queuedLogsCount > 0 ? `${queuedLogsCount} saved on phone` : undefined,
+      );
+    } else if (queuedLogsCount > 0) {
+      toast.info('Syncing', `Uploading ${queuedLogsCount} item(s)...`);
+    } else {
+      toast.success('Synced', 'Data is up to date.');
+    }
+  };
 
   const roleLabel = session
     ? (ROLE_LABELS[session.role] ?? session.role)
@@ -122,7 +138,7 @@ export default function ProfileScreen() {
                   ? 'Syncing...'
                   : lastSyncedAt
                     ? `Last synced: ${lastSyncedAt}`
-                    : 'Tap the yellow sync button below to update'}
+                    : 'Keep your farm logs and updates up to date'}
               </ThemedText>
             </View>
             <View
@@ -155,6 +171,38 @@ export default function ProfileScreen() {
               </Text>
             </View>
           </View>
+
+          <PressableScale
+            accessibilityRole="button"
+            disabled={isSyncing}
+            pressedScale={0.97}
+            onPress={() => void handleSync()}
+            style={[
+              styles.syncBtn,
+              {
+                backgroundColor: isSyncing
+                  ? colors.surfaceSubtle
+                  : colors.primary,
+              },
+            ]}>
+            <PlannerIcon
+              name="repeat"
+              size={16}
+              color={isSyncing ? colors.mutedText : '#FFFFFF'}
+              strokeWidth={2.1}
+            />
+            <Text
+              style={[
+                styles.syncBtnText,
+                { color: isSyncing ? colors.mutedText : '#FFFFFF' },
+              ]}>
+              {isSyncing
+                ? 'Syncing...'
+                : queuedLogsCount > 0
+                  ? `Sync Now (${queuedLogsCount} pending)`
+                  : 'Sync Farm Data'}
+            </Text>
+          </PressableScale>
         </View>
 
         {/* Officer Tools Toggle (hidden from Farmers) */}
@@ -421,6 +469,19 @@ const styles = StyleSheet.create({
   },
   glossaryBody: {
     gap: 6,
+  },
+  syncBtn: {
+    height: 46,
+    borderRadius: roofiRadii.lg,
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  syncBtnText: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 14,
   },
   signOutBtn: {
     height: 48,
