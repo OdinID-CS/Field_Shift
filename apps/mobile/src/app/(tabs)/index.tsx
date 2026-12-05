@@ -1,317 +1,810 @@
-import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
-  KpiMetricCard,
-  TopSearchRegionHeader,
-} from '@/components/design-system';
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ChatWidgetRenderer } from '@/components/chat-widgets';
 import { PlannerIcon } from '@/components/icons';
 import { PlotSelectorPill } from '@/components/plot-selector-modal';
 import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { Label } from '@/components/ui';
-import { SEASONAL_VULNERABILITY_CALENDAR } from '@/constants/pilot-data';
 import {
   BottomTabInset,
+  brandPalette,
   CardShadow,
-  MaxContentWidth,
   roofiRadii,
-  roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
 import { usePilotState } from '@/hooks/use-pilot-state';
-import { useTheme } from '@/hooks/use-theme';
+import {
+  buildSmsWidgetForStrategy,
+  computeCompareRows,
+  resolveLocalChatCommand,
+  type ChatWidget,
+} from '@/lib/chat-actions';
+import {
+  sendFarmerChatMessage,
+  type ChatHistoryTurn,
+  type ChatResultCard,
+  type PriorityWeightsTuple,
+} from '@/lib/chat-api';
+import { type ClimateStressId } from '@/lib/stress';
+import { toast } from '@/lib/toast';
+import { useTheme } from '@/theme/useTheme';
 
-export default function HomeScreen() {
-  const theme = useTheme();
-  const router = useRouter();
-  const isDark = theme.background === '#111214';
-  const { selectedCell, strategies } = usePilotState();
+interface ChatBubble {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  resultCard?: ChatResultCard | null;
+  widget?: ChatWidget | null;
+}
 
-  const topPlan = strategies.find((s) => !s.isBaseline) ?? strategies[0];
-  const monthIdx = Math.min(11, Math.max(0, new Date().getMonth()));
-  const currentSeason =
-    SEASONAL_VULNERABILITY_CALENDAR[monthIdx] ??
-    SEASONAL_VULNERABILITY_CALENDAR[0];
+const CHAT_HISTORY_STORAGE_KEY = 'fieldshift_plot_chat_history_v1';
+
+const QUICK_PROMPTS = [
+  'Best rotation',
+  'Compare options',
+  'Planting dates',
+  'Drought risk',
+  'Explain in Twi',
+];
+
+function buildWelcomeMessage(cellId: string, zoneName: string): ChatBubble {
+  return {
+    id: `welcome-${cellId}`,
+    role: 'assistant',
+    content: `Akwaaba! Ask anything about ${zoneName.split(' ')[0]} or tap an option above.`,
+  };
+}
+
+export default function ChatHomeScreen() {
+  const insets = useSafeAreaInsets();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const {
+    cells,
+    selectedCell,
+    weights,
+    farmAreaHa,
+    strategies,
+    officerMode,
+    selectCell,
+    setFarmAreaHa,
+    applyPreset,
+    logFarmerDecision,
+  } = usePilotState();
+
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [historyByPlot, setHistoryByPlot] = useState<
+    Record<string, ChatBubble[]>
+  >({});
+  const [expandedThinkingIds, setExpandedThinkingIds] = useState<
+    Record<string, boolean>
+  >({});
+
+  const toggleThinking = (id: string) => {
+    setExpandedThinkingIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const rawHistory = await AsyncStorage.getItem(CHAT_HISTORY_STORAGE_KEY);
+        if (!active) return;
+        if (rawHistory) {
+          const parsed = JSON.parse(rawHistory) as Record<string, ChatBubble[]>;
+          if (parsed && typeof parsed === 'object') {
+            setHistoryByPlot(parsed);
+          }
+        }
+      } catch {
+        // Ignore storage errors and start fresh
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistHistory = (next: Record<string, ChatBubble[]>) => {
+    void AsyncStorage.setItem(
+      CHAT_HISTORY_STORAGE_KEY,
+      JSON.stringify(next),
+    ).catch(() => undefined);
+  };
+
+  const activePlotId = selectedCell.cellId;
+  const messages = historyByPlot[activePlotId] ?? [
+    buildWelcomeMessage(activePlotId, selectedCell.zoneName),
+  ];
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const subShow = Keyboard.addListener(showEvent, () =>
+      setKeyboardOpen(true),
+    );
+    const subHide = Keyboard.addListener(hideEvent, () =>
+      setKeyboardOpen(false),
+    );
+    return () => {
+      subShow.remove();
+      subHide.remove();
+    };
+  }, []);
+
+  const scrollToBottom = () => {
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 60);
+  };
+
+  const appendBubbleToPlot = (plotId: string, bubble: ChatBubble) => {
+    const plotCell = cells.find((c) => c.cellId === plotId) ?? selectedCell;
+    setHistoryByPlot((prev) => {
+      const existing = prev[plotId] ?? [
+        buildWelcomeMessage(plotId, plotCell.zoneName),
+      ];
+      const next = {
+        ...prev,
+        [plotId]: [...existing, bubble],
+      };
+      persistHistory(next);
+      return next;
+    });
+    scrollToBottom();
+  };
+
+  const appendAssistantBubble = (
+    bubble: Omit<ChatBubble, 'id' | 'role'>,
+    plotId: string = activePlotId,
+  ) => {
+    appendBubbleToPlot(plotId, {
+      id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      role: 'assistant',
+      ...bubble,
+    });
+  };
+
+  const handleSwitchPlot = (cellId: string) => {
+    selectCell(cellId);
+    const targetCell = cells.find((c) => c.cellId === cellId);
+    if (targetCell) {
+      setHistoryByPlot((prev) => {
+        if (prev[cellId]?.length) return prev;
+        const next = {
+          ...prev,
+          [cellId]: [buildWelcomeMessage(cellId, targetCell.zoneName)],
+        };
+        persistHistory(next);
+        return next;
+      });
+    }
+    scrollToBottom();
+  };
+
+  const handleSend = async (rawText?: string) => {
+    const text = (rawText ?? input).trim();
+    if (!text || sending) return;
+
+    const targetPlotId = activePlotId;
+
+    const userMsg: ChatBubble = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: text,
+    };
+    const history: ChatHistoryTurn[] = messages
+      .filter((m) => !m.id.startsWith('welcome'))
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    appendBubbleToPlot(targetPlotId, userMsg);
+    if (!rawText) setInput('');
+
+    const localCmd = resolveLocalChatCommand({
+      message: text,
+      cellId: targetPlotId,
+      weights,
+      farmAreaHa,
+      strategies,
+    });
+    if (localCmd) {
+      appendAssistantBubble(
+        {
+          content: localCmd.reply,
+          widget: localCmd.widget,
+        },
+        targetPlotId,
+      );
+      return;
+    }
+
+    setSending(true);
+    const response = await sendFarmerChatMessage({
+      message: text,
+      history,
+      cellId: targetPlotId,
+      weights,
+      farmAreaHa,
+    });
+
+    appendAssistantBubble(
+      {
+        content: response.reply,
+        resultCard: response.resultCard,
+      },
+      targetPlotId,
+    );
+    setSending(false);
+  };
+
+  const handleOpenCompareInChat = (card: ChatResultCard) => {
+    selectCell(card.cellId);
+    applyPreset(card.weights);
+    appendAssistantBubble({
+      content: `Compare plans for ${card.regionName} below and tap Choose on the one you want.`,
+      widget: {
+        type: 'compare',
+        cellId: card.cellId,
+        stressId: card.stressId,
+        weights: card.weights,
+        selectedStrategyCode: card.topStrategyCode,
+      },
+    });
+  };
+
+  const handleOpenCalendarInChat = () => {
+    appendAssistantBubble({
+      content: `Planting windows for ${selectedCell.zoneName.split(' ')[0]}:`,
+      widget: {
+        type: 'calendar',
+        cellId: selectedCell.cellId,
+        zoneName: selectedCell.zoneName,
+        focus: 'planting',
+      },
+    });
+  };
+
+  const handleChooseStrategyInChat = async (params: {
+    strategyCode?: string;
+    strategyName?: string;
+    weights: PriorityWeightsTuple;
+    stressId: ClimateStressId;
+    baseScores: Record<string, number>;
+    rankProbabilities: Record<string, number>;
+  }) => {
+    const strategy =
+      strategies.find((s) => s.code === params.strategyCode) ?? strategies[0];
+    applyPreset(params.weights);
+
+    const res = await logFarmerDecision({
+      selectedStrategyCode: strategy.code,
+      computedBaseScores: params.baseScores,
+      rankProbabilities: params.rankProbabilities,
+      reasoningNotes: `Chosen in chat (${params.stressId})`,
+    });
+
+    const status = res.status === 'submitted' ? 'synced' : 'queued';
+    toast.success(
+      status === 'synced' ? 'Plan Saved' : 'Saved Offline',
+      strategy.name,
+    );
+
+    appendAssistantBubble({
+      content: `Saved ${strategy.name}.`,
+      widget: {
+        type: 'decision_saved',
+        cellId: selectedCell.cellId,
+        strategyCode: strategy.code,
+        strategyName: strategy.name,
+        status,
+        detail:
+          status === 'synced'
+            ? 'Synced to your farm log.'
+            : 'Saved on this phone and will sync when online.',
+      },
+    });
+  };
+
+  const handleSaveResultCard = (card: ChatResultCard) => {
+    selectCell(card.cellId);
+    const { baseScoreMap, rankProbMap } = computeCompareRows(
+      strategies,
+      card.weights,
+      card.stressId,
+    );
+    void handleChooseStrategyInChat({
+      strategyCode: card.topStrategyCode,
+      strategyName: card.topStrategyName,
+      weights: card.weights,
+      stressId: card.stressId,
+      baseScores: baseScoreMap,
+      rankProbabilities: rankProbMap,
+    });
+  };
+
+  const handleOpenSmsInChat = (strategyCode?: string) => {
+    const strategy =
+      strategies.find((s) => s.code === strategyCode) ?? strategies[0];
+    appendAssistantBubble({
+      content: `Ready to share ${strategy.name} in English and Twi.`,
+      widget: buildSmsWidgetForStrategy({
+        cellId: selectedCell.cellId,
+        strategy,
+        weights,
+        stressId: 'baseline',
+        strategies,
+      }),
+    });
+  };
 
   return (
-    <SafeAreaView
-      edges={['top']}
-      style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <TopSearchRegionHeader
-        regionCaption="Ashanti Region"
-        regionName="Ghana"
-        rightAction={<PlotSelectorPill />}
-      />
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.kpiGrid}>
-          <View style={styles.kpiRow}>
-            <KpiMetricCard
-              icon={{
-                ios: 'drop',
-                android: 'water_drop',
-                web: 'water_drop',
-              }}
-              value={selectedCell.soilMoisturePct}
-              unit="%"
-              label="Soil Moisture"
-            />
-            <KpiMetricCard
-              icon={{
-                ios: 'leaf',
-                android: 'eco',
-                web: 'eco',
-              }}
-              value={selectedCell.canopyPct}
-              unit="%"
-              label="Ground Cover"
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}>
+      {/* Header */}
+      <View
+        style={{
+          paddingTop: Math.max(insets.top, 14),
+          paddingBottom: 12,
+          paddingHorizontal: 20,
+          backgroundColor: colors.background,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 11,
+            flex: 1,
+          }}>
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 14,
+              borderCurve: 'continuous',
+              backgroundColor: brandPalette.electricBlue,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <PlannerIcon
+              name="chat"
+              size={19}
+              color="#FFFFFF"
+              strokeWidth={2.1}
             />
           </View>
-          <View style={styles.kpiRow}>
-            <KpiMetricCard
-              icon={{
-                ios: 'thermometer.medium',
-                android: 'thermostat',
-                web: 'thermostat',
-              }}
-              value={selectedCell.airTempC}
-              unit="°C"
-              label="Air Temp"
-            />
-            <KpiMetricCard
-              icon={{
-                ios: 'cloud.rain',
-                android: 'water_drop',
-                web: 'water_drop',
-              }}
-              value={`${selectedCell.typicalAnnualRainMm}`}
-              unit=" mm"
-              label="Typical Rain"
-            />
+          <View style={{ flex: 1 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: colors.text,
+                fontFamily: roofiTypography.fontFamily.display,
+                fontSize: 20,
+                letterSpacing: -0.3,
+              }}>
+              Advisor
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: colors.textMuted,
+                fontFamily: roofiTypography.fontFamily.body,
+                fontSize: 12,
+              }}>
+              Field Shift · Ashanti
+            </Text>
           </View>
         </View>
 
-        {/* This Month Window Glance */}
+        <PlotSelectorPill />
+      </View>
+
+      {/* Quick Prompts */}
+      <View
+        style={{
+          paddingVertical: 6,
+          backgroundColor: colors.background,
+        }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          {QUICK_PROMPTS.map((prompt) => (
+            <PressableScale
+              key={prompt}
+              disabled={sending}
+              pressedScale={0.96}
+              onPress={() => void handleSend(prompt)}
+              style={{
+                paddingHorizontal: 13,
+                paddingVertical: 8,
+                borderRadius: 14,
+                borderCurve: 'continuous',
+                backgroundColor: colors.surface,
+                ...(!isDark ? CardShadow : {}),
+              }}>
+              <Text
+                style={{
+                  color: colors.text,
+                  fontFamily: roofiTypography.fontFamily.bodyBold,
+                  fontSize: 12,
+                }}>
+                {prompt}
+              </Text>
+            </PressableScale>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Chat Messages */}
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled">
+        {messages.map((msg) => {
+          const isUser = msg.role === 'user';
+          const hasResultCard = !isUser && Boolean(msg.resultCard);
+          const isThinkingOpen = Boolean(expandedThinkingIds[msg.id]);
+
+          return (
+            <View
+              key={msg.id}
+              style={{
+                alignSelf: isUser ? 'flex-end' : 'flex-start',
+                maxWidth: '88%',
+                gap: 8,
+              }}>
+              {hasResultCard && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isThinkingOpen }}
+                  onPress={() => toggleThinking(msg.id)}
+                  style={({ pressed }) => ({
+                    alignSelf: 'flex-start',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingVertical: 2,
+                    paddingHorizontal: 2,
+                    opacity: pressed ? 0.6 : 1,
+                  })}>
+                  <Text
+                    style={{
+                      color: colors.textMuted,
+                      fontFamily: roofiTypography.fontFamily.body,
+                      fontSize: 11,
+                    }}>
+                    {isThinkingOpen ? 'Hide details' : 'Why this plan'}
+                  </Text>
+                  <PlannerIcon
+                    name="chevron"
+                    size={11}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              )}
+
+              {(!hasResultCard || isThinkingOpen) && (
+                <View
+                  style={{
+                    paddingHorizontal: 15,
+                    paddingVertical: 12,
+                    borderRadius: 20,
+                    borderCurve: 'continuous',
+                    borderBottomRightRadius: isUser ? 6 : 20,
+                    borderBottomLeftRadius: isUser ? 20 : 6,
+                    backgroundColor: isUser
+                      ? brandPalette.electricBlue
+                      : colors.surface,
+                    ...(!isUser && !isDark ? CardShadow : {}),
+                  }}>
+                  <Text
+                    style={{
+                      color: isUser ? '#FFFFFF' : colors.text,
+                      fontFamily: roofiTypography.fontFamily.body,
+                      fontSize: 14.5,
+                      lineHeight: 20,
+                    }}>
+                    {msg.content}
+                  </Text>
+                </View>
+              )}
+
+              {msg.resultCard && (
+                <View
+                  style={{
+                    padding: 16,
+                    borderRadius: roofiRadii['2xl'],
+                    borderCurve: 'continuous',
+                    backgroundColor: colors.surface,
+                    ...(!isDark ? CardShadow : {}),
+                    gap: 10,
+                  }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}>
+                    <Text
+                      style={{
+                        color: colors.text,
+                        fontFamily: roofiTypography.fontFamily.display,
+                        fontSize: 16,
+                        flex: 1,
+                      }}>
+                      {msg.resultCard.topStrategyName}
+                    </Text>
+                    <View
+                      style={{
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 10,
+                        borderCurve: 'continuous',
+                        backgroundColor: colors.electricGreen.surface,
+                      }}>
+                      <Text
+                        style={{
+                          color: colors.electricGreen.ink,
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                          fontSize: 11.5,
+                        }}>
+                        Top Match
+                      </Text>
+                    </View>
+                  </View>
+                  <Text
+                    style={{
+                      color: colors.textMuted,
+                      fontFamily: roofiTypography.fontFamily.body,
+                      fontSize: 12.5,
+                    }}>
+                    {msg.resultCard.topStrategySequence}
+                  </Text>
+
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                      paddingTop: 2,
+                    }}>
+                    <Text
+                      style={{
+                        color: colors.electricBlue.ink,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                        fontSize: 12,
+                      }}>
+                      Saves ~{msg.resultCard.ureaSavingsKgPerHa} kg/ha urea
+                    </Text>
+                    {officerMode ? (
+                      <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                        Minimax regret:{' '}
+                        {msg.resultCard.lowestMaxRegret.toFixed(3)}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {officerMode ? (
+                    <Text
+                      style={{
+                        color: colors.textMuted,
+                        fontFamily: roofiTypography.fontFamily.body,
+                        fontSize: 11,
+                        lineHeight: 16,
+                      }}>
+                      {msg.resultCard.scaleHonestySummary}
+                    </Text>
+                  ) : null}
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      pressedScale={0.97}
+                      onPress={() => handleSaveResultCard(msg.resultCard!)}
+                      style={{
+                        flex: 1,
+                        height: 40,
+                        borderRadius: 14,
+                        borderCurve: 'continuous',
+                        backgroundColor: isDark
+                          ? '#FFFFFF'
+                          : brandPalette.chineseBlack,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text
+                        style={{
+                          color: isDark ? brandPalette.chineseBlack : '#FFFFFF',
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                          fontSize: 12.5,
+                        }}>
+                        Choose & Save
+                      </Text>
+                    </PressableScale>
+
+                    <PressableScale
+                      accessibilityRole="button"
+                      pressedScale={0.97}
+                      onPress={() => handleOpenCompareInChat(msg.resultCard!)}
+                      style={{
+                        flex: 1,
+                        height: 40,
+                        borderRadius: 14,
+                        borderCurve: 'continuous',
+                        backgroundColor: colors.surfaceSubtle,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text
+                        style={{
+                          color: colors.text,
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                          fontSize: 12.5,
+                        }}>
+                        Compare
+                      </Text>
+                    </PressableScale>
+                  </View>
+                </View>
+              )}
+
+              {msg.widget && (
+                <ChatWidgetRenderer
+                  widget={msg.widget}
+                  strategies={strategies}
+                  isOfficer={officerMode}
+                  onChooseStrategy={({
+                    strategy,
+                    weights: nextWeights,
+                    stressId,
+                    baseScores: scoreMap,
+                    rankProbabilities: probMap,
+                  }) =>
+                    void handleChooseStrategyInChat({
+                      strategyCode: strategy.code,
+                      strategyName: strategy.name,
+                      weights: nextWeights,
+                      stressId,
+                      baseScores: scoreMap,
+                      rankProbabilities: probMap,
+                    })
+                  }
+                  onSelectZone={(cellId) => {
+                    handleSwitchPlot(cellId);
+                    toast.info(`Plot: ${cellId.replace('ASH_', '')}`);
+                  }}
+                  onSelectArea={(areaHa) => {
+                    setFarmAreaHa(areaHa);
+                    toast.info(`Farm size: ${areaHa} ha`);
+                  }}
+                  onRunPrompt={(prompt) => void handleSend(prompt)}
+                  onOpenCalendar={handleOpenCalendarInChat}
+                  onOpenSmsShare={handleOpenSmsInChat}
+                />
+              )}
+            </View>
+          );
+        })}
+
+        {sending && (
+          <View
+            style={{
+              alignSelf: 'flex-start',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 15,
+              paddingVertical: 11,
+              borderRadius: 18,
+              borderCurve: 'continuous',
+              backgroundColor: colors.surface,
+              ...(!isDark ? CardShadow : {}),
+            }}>
+            <ActivityIndicator size="small" color={brandPalette.electricBlue} />
+            <Text
+              style={{
+                color: colors.textMuted,
+                fontFamily: roofiTypography.fontFamily.body,
+                fontSize: 13,
+              }}>
+              Thinking...
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Squircle Input Bar */}
+      <View
+        style={{
+          paddingHorizontal: 16,
+          paddingTop: 10,
+          paddingBottom: keyboardOpen
+            ? 10
+            : Math.max(insets.bottom, 12) + BottomTabInset,
+          backgroundColor: colors.background,
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          gap: 10,
+        }}>
+        <TextInput
+          value={input}
+          onChangeText={setInput}
+          placeholder="Ask about your farm..."
+          placeholderTextColor={colors.textMuted}
+          multiline
+          maxLength={600}
+          returnKeyType="send"
+          onSubmitEditing={() => void handleSend()}
+          style={{
+            flex: 1,
+            minHeight: 46,
+            maxHeight: 110,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            borderRadius: 18,
+            borderCurve: 'continuous',
+            backgroundColor: colors.surface,
+            color: colors.text,
+            fontFamily: roofiTypography.fontFamily.body,
+            fontSize: 14.5,
+            ...(!isDark ? CardShadow : {}),
+          }}
+        />
         <PressableScale
           accessibilityRole="button"
-          pressedScale={0.98}
-          onPress={() =>
-            router.push({
-              pathname: '/(tabs)/tools',
-              params: { segment: 'seasons' },
-            })
-          }
-          style={[
-            styles.card,
-            !isDark && CardShadow,
-            { backgroundColor: theme.surface },
-          ]}>
-          <View style={styles.cardHeaderRow}>
-            <View style={styles.flexOne}>
-              <Label>THIS MONTH</Label>
-              <ThemedText type="sectionTitle">
-                {currentSeason.monthLabel} · {currentSeason.seasonLabel}
-              </ThemedText>
-            </View>
-            <View
-              style={[
-                styles.statusBadge,
-                {
-                  backgroundColor: currentSeason.bareFieldRisk
-                    ? theme.gold.surface
-                    : theme.sage.surface,
-                },
-              ]}>
-              <Text
-                style={[
-                  styles.statusBadgeText,
-                  {
-                    color: currentSeason.bareFieldRisk
-                      ? theme.gold.ink
-                      : theme.sage.ink,
-                  },
-                ]}>
-                {currentSeason.bareFieldRisk
-                  ? 'Bare Risk'
-                  : `${currentSeason.rainMm} mm Rain`}
-              </Text>
-            </View>
-          </View>
-
-          <ThemedText type="small" themeColor="secondary">
-            {currentSeason.summaryNote}
-          </ThemedText>
-
-          <View style={styles.linkRow}>
-            <Text style={[styles.linkText, { color: theme.primary }]}>
-              View Planting Seasons
-            </Text>
-            <PlannerIcon name="chevron" size={14} color={theme.primary} />
-          </View>
+          accessibilityLabel="Send message"
+          pressedScale={0.94}
+          disabled={sending || input.trim().length === 0}
+          onPress={() => void handleSend()}
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: 16,
+            borderCurve: 'continuous',
+            backgroundColor:
+              input.trim().length === 0 || sending
+                ? colors.surfaceSubtle
+                : brandPalette.electricBlue,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <PlannerIcon
+            name="chevron"
+            size={20}
+            color={
+              input.trim().length === 0 || sending
+                ? colors.textMuted
+                : '#FFFFFF'
+            }
+          />
         </PressableScale>
-
-        {/* Suggested Crop Plan */}
-        {topPlan ? (
-          <View
-            style={[
-              styles.card,
-              !isDark && CardShadow,
-              { backgroundColor: theme.surface },
-            ]}>
-            <View style={styles.scaleLauncherTop}>
-              <View
-                style={[
-                  styles.scaleLauncherIconBox,
-                  { backgroundColor: theme.sage.surface },
-                ]}>
-                <PlannerIcon name="zap" size={20} color={theme.sage.ink} />
-              </View>
-              <View style={styles.flexOne}>
-                <Label>SUGGESTED PLAN</Label>
-                <ThemedText type="sectionTitle">{topPlan.name}</ThemedText>
-                <ThemedText type="small" themeColor="secondary">
-                  {topPlan.sequence}
-                </ThemedText>
-              </View>
-            </View>
-
-            <View style={styles.kpiRow}>
-              <PressableScale
-                accessibilityRole="button"
-                pressedScale={0.97}
-                onPress={() =>
-                  router.push({
-                    pathname: '/(tabs)/tools',
-                    params: { segment: 'plans' },
-                  })
-                }
-                style={[
-                  styles.actionBtn,
-                  {
-                    flex: 1,
-                    backgroundColor: theme.primary,
-                  },
-                ]}>
-                <Text style={[styles.actionBtnText, { color: '#FFFFFF' }]}>
-                  Compare Plans
-                </Text>
-                <PlannerIcon name="chevron" size={16} color="#FFFFFF" />
-              </PressableScale>
-
-              <PressableScale
-                accessibilityRole="button"
-                pressedScale={0.97}
-                onPress={() =>
-                  router.push({
-                    pathname: '/(tabs)/tools',
-                    params: { segment: 'scan' },
-                  })
-                }
-                style={[
-                  styles.actionBtn,
-                  {
-                    flex: 1,
-                    backgroundColor: theme.surfaceSubtle,
-                  },
-                ]}>
-                <Text
-                  style={[styles.actionBtnText, { color: theme.foreground }]}>
-                  Scan Plot
-                </Text>
-                <PlannerIcon
-                  name="passport"
-                  size={16}
-                  color={theme.foreground}
-                />
-              </PressableScale>
-            </View>
-          </View>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  scrollContent: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[2],
-    paddingBottom: BottomTabInset + roofiSpacing[6],
-    gap: roofiSpacing[4],
-  },
-  kpiGrid: {
-    gap: 12,
-  },
-  kpiRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  card: {
-    borderRadius: roofiRadii['2xl'],
-    borderCurve: 'continuous',
-    padding: roofiSpacing[5],
-    gap: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-  },
-  statusBadgeText: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 11.5,
-  },
-  linkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingTop: 2,
-  },
-  linkText: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 13,
-  },
-  scaleLauncherTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  scaleLauncherIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  flexOne: { flex: 1, gap: 3 },
-  actionBtn: {
-    height: 46,
-    borderRadius: roofiRadii.lg,
-    borderCurve: 'continuous',
-    paddingHorizontal: roofiSpacing[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  actionBtnText: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 13.5,
-    letterSpacing: -0.1,
-  },
-});
