@@ -995,7 +995,7 @@ export function SmartInsightCard({
 
 export function FieldParcelBanner({
   badgeText,
-  accentColor = '#3670FF',
+  accentColor = '#009E4F',
 }: {
   badgeText: string;
   accentColor?: string;
@@ -1014,7 +1014,7 @@ export function FieldParcelBanner({
           styles.aerialPolygon,
           {
             borderColor: accentColor,
-            backgroundColor: 'rgba(54, 112, 255, 0.25)',
+            backgroundColor: 'rgba(0, 158, 79, 0.25)',
           },
         ]}>
         <View style={styles.aerialTagPill}>
@@ -1062,14 +1062,14 @@ export function ThreeZoneGaugeBar({
           <View
             style={[
               styles.gaugeSegment,
-              { flex: 38, backgroundColor: '#3670FF' },
+              { flex: 38, backgroundColor: '#009E4F' },
             ]}
           />
           <View
             style={[
               styles.gaugeSegment,
               styles.gaugeSegRight,
-              { flex: 30, backgroundColor: '#1FB26B' },
+              { flex: 30, backgroundColor: '#00D66B' },
             ]}
           />
         </View>
