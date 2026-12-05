@@ -1,10 +1,10 @@
 /**
- * Field Shift mobile design system — adopted from RVeM tri-electric design system:
- * - Dominant Ultramarine Electric Blue: #3670FF
- * - Electric Golden Yellow Accent:      #F9D601
- * - Electric Eco Green Accent:          #00D66B
- * - Dominant Chinese Black:             #171717
- * - Cool Canvas & Crisp Surfaces:       #F3F5F8 / #FFFFFF
+ * Field Shift mobile design system — Farmer Green + Eco Accent palette:
+ * - Dominant Farmer Green:     #009E4F
+ * - Electric Eco Green Accent: #00D66B
+ * - Electric Golden Accent:    #F9D601
+ * - Dominant Chinese Black:    #171717
+ * - Cool Canvas & Surfaces:    #F3F5F8 / #FFFFFF
  *
  * Paired with Olive Display headlines, Suncoast Grot body text, 4-point spacing grid,
  * continuous-curve 26px squircle cards, spring-sliding floating squircle docks,
@@ -17,13 +17,15 @@ import { Platform } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 
 export const brandPalette = {
-  ultramarineBlue: '#3670FF',
-  electricBlue: '#3670FF',
-  electricBlueDark: '#2458DB',
+  agriGreen: '#009E4F',
+  agriGreenDark: '#007A3D',
+  ultramarineBlue: '#009E4F',
+  electricBlue: '#009E4F',
+  electricBlueDark: '#007A3D',
   golden: '#F9D601',
   electricYellow: '#F9D601',
   electricGreen: '#00D66B',
-  electricGreenDark: '#00B85A',
+  electricGreenDark: '#009E4F',
   electricGreenDeep: '#007A3D',
   chineseBlack: '#171717',
   brightGray: '#EFEFEF',
@@ -41,34 +43,34 @@ export const roofiThemes = {
     border: '#E2E4E9',
     divider: '#E2E4E9',
 
-    // Core tri-electric brand system
-    primary: '#3670FF',
-    primaryPressed: '#2458DB',
+    // Core farmer brand system
+    primary: '#009E4F',
+    primaryPressed: '#007A3D',
     onPrimary: '#FFFFFF',
 
     accent: '#F9D601',
     onAccent: '#171717',
 
     eco: '#00D66B',
-    ecoPressed: '#00B85A',
+    ecoPressed: '#009E4F',
     onEco: '#171717',
     ecoSoft: '#E6FFF1',
     ecoInk: '#007A3D',
 
     muted: '#EFEFEF',
-    success: '#00C863',
+    success: '#00A651',
     successSurface: '#E6FFF1',
     error: '#DC2626',
     errorSurface: '#FEF2F2',
     warning: '#9A7B00',
     warningSurface: '#FFF9D6',
 
-    // RVeM semantic tone buckets
+    // Semantic tone buckets
     electricBlue: {
-      surface: '#EBF1FF',
-      tint: '#EBF1FF',
-      ink: '#1E4CE0',
-      edge: '#3670FF',
+      surface: '#E6FFF1',
+      tint: '#E6FFF1',
+      ink: '#007A3D',
+      edge: '#009E4F',
     },
     electricGreen: {
       surface: '#E6FFF1',
@@ -89,12 +91,12 @@ export const roofiThemes = {
       edge: '#52525B',
     },
 
-    // Existing Field Shift bucket aliases mapped to RVeM tri-electric palette
+    // Existing Field Shift bucket aliases mapped to Farmer Green palette
     personal: {
-      surface: '#EBF1FF',
-      tint: '#EBF1FF',
-      ink: '#1E4CE0',
-      edge: '#3670FF',
+      surface: '#E6FFF1',
+      tint: '#E6FFF1',
+      ink: '#007A3D',
+      edge: '#009E4F',
     },
     company: {
       surface: '#E6FFF1',
@@ -109,16 +111,16 @@ export const roofiThemes = {
       edge: '#52525B',
     },
     pair: {
-      surface: '#EBF1FF',
-      tint: '#EBF1FF',
-      ink: '#1E4CE0',
-      edge: '#3670FF',
+      surface: '#E6FFF1',
+      tint: '#E6FFF1',
+      ink: '#007A3D',
+      edge: '#009E4F',
     },
     pink: {
-      surface: '#EBF1FF',
-      tint: '#EBF1FF',
-      ink: '#1E4CE0',
-      edge: '#3670FF',
+      surface: '#E6FFF1',
+      tint: '#E6FFF1',
+      ink: '#007A3D',
+      edge: '#009E4F',
     },
     gold: {
       surface: '#FFF9D6',
@@ -133,10 +135,10 @@ export const roofiThemes = {
       edge: '#00D66B',
     },
     cyan: {
-      surface: '#EBF1FF',
-      tint: '#EBF1FF',
-      ink: '#1E4CE0',
-      edge: '#3670FF',
+      surface: '#E6FFF1',
+      tint: '#E6FFF1',
+      ink: '#007A3D',
+      edge: '#009E4F',
     },
 
     // Semantic aliases
@@ -144,15 +146,15 @@ export const roofiThemes = {
     textSecondary: '#52525B',
     textMuted: '#8E8E93',
     backgroundElement: '#EFEFEF',
-    backgroundSelected: '#3670FF',
-    primarySoft: '#EBF1FF',
-    primaryText: '#1E4CE0',
+    backgroundSelected: '#009E4F',
+    primarySoft: '#E6FFF1',
+    primaryText: '#007A3D',
     sageSoft: '#E6FFF1',
     sageText: '#007A3D',
     amber: '#7A6200',
     amberSoft: '#FFF9D6',
-    blue: '#3670FF',
-    blueSoft: '#EBF1FF',
+    blue: '#009E4F',
+    blueSoft: '#E6FFF1',
     iconBg: '#EFEFEF',
   },
   dark: {
@@ -166,9 +168,9 @@ export const roofiThemes = {
     border: '#32353D',
     divider: '#2A2C33',
 
-    // Core tri-electric brand system
-    primary: '#3670FF',
-    primaryPressed: '#5B8BFF',
+    // Core farmer brand system
+    primary: '#00A854',
+    primaryPressed: '#2AD67E',
     onPrimary: '#FFFFFF',
 
     accent: '#F9D601',
@@ -188,12 +190,12 @@ export const roofiThemes = {
     warning: '#F9D601',
     warningSurface: '#332D12',
 
-    // RVeM semantic tone buckets
+    // Semantic tone buckets
     electricBlue: {
-      surface: '#1B2848',
-      tint: '#1B2848',
-      ink: '#8AB0FF',
-      edge: '#3670FF',
+      surface: '#0D2B1D',
+      tint: '#0D2B1D',
+      ink: '#4DFFA0',
+      edge: '#00D66B',
     },
     electricGreen: {
       surface: '#0D2B1D',
@@ -214,12 +216,12 @@ export const roofiThemes = {
       edge: '#8E9099',
     },
 
-    // Existing Field Shift bucket aliases mapped to RVeM tri-electric dark palette
+    // Existing Field Shift bucket aliases mapped to Farmer Green dark palette
     personal: {
-      surface: '#1B2848',
-      tint: '#1B2848',
-      ink: '#8AB0FF',
-      edge: '#3670FF',
+      surface: '#0D2B1D',
+      tint: '#0D2B1D',
+      ink: '#4DFFA0',
+      edge: '#00D66B',
     },
     company: {
       surface: '#0D2B1D',
@@ -234,16 +236,16 @@ export const roofiThemes = {
       edge: '#8E9099',
     },
     pair: {
-      surface: '#1B2848',
-      tint: '#1B2848',
-      ink: '#8AB0FF',
-      edge: '#3670FF',
+      surface: '#0D2B1D',
+      tint: '#0D2B1D',
+      ink: '#4DFFA0',
+      edge: '#00D66B',
     },
     pink: {
-      surface: '#1B2848',
-      tint: '#1B2848',
-      ink: '#8AB0FF',
-      edge: '#3670FF',
+      surface: '#0D2B1D',
+      tint: '#0D2B1D',
+      ink: '#4DFFA0',
+      edge: '#00D66B',
     },
     gold: {
       surface: '#332D12',
@@ -258,10 +260,10 @@ export const roofiThemes = {
       edge: '#00D66B',
     },
     cyan: {
-      surface: '#1B2848',
-      tint: '#1B2848',
-      ink: '#8AB0FF',
-      edge: '#3670FF',
+      surface: '#0D2B1D',
+      tint: '#0D2B1D',
+      ink: '#4DFFA0',
+      edge: '#00D66B',
     },
 
     // Semantic aliases
@@ -269,15 +271,15 @@ export const roofiThemes = {
     textSecondary: '#B4B6BE',
     textMuted: '#8E9099',
     backgroundElement: '#27292E',
-    backgroundSelected: '#3670FF',
-    primarySoft: '#1B2848',
-    primaryText: '#8AB0FF',
+    backgroundSelected: '#00A854',
+    primarySoft: '#0D2B1D',
+    primaryText: '#4DFFA0',
     sageSoft: '#0D2B1D',
     sageText: '#4DFFA0',
     amber: '#F9D601',
     amberSoft: '#332D12',
-    blue: '#3670FF',
-    blueSoft: '#1B2848',
+    blue: '#00A854',
+    blueSoft: '#0D2B1D',
     iconBg: '#27292E',
   },
 } as const;
@@ -368,7 +370,7 @@ export const roofiNavigation = {
   background: '#171717',
   foreground: '#FFFFFF',
   inactive: '#9A9AA2',
-  activeSurface: '#3670FF',
+  activeSurface: '#009E4F',
   ecoSurface: '#00D66B',
   orbSurface: '#F9D601',
 } as const;
