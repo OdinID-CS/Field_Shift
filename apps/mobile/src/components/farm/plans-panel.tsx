@@ -1,24 +1,24 @@
 import Slider from '@react-native-community/slider';
 import { Layers, ShieldCheck, Sprout } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { CropSequenceStrip } from '@/components/crop-sequence-strip';
-import {
-  SegmentedPillBar,
-  ThreeZoneGaugeBar,
-} from '@/components/design-system';
+import { ThreeZoneGaugeBar } from '@/components/design-system';
+import { PressableScale } from '@/components/pressable-scale';
 import { SmsShareModal } from '@/components/sms-share-modal';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Label } from '@/components/ui';
+import { Button } from '@/components/ui';
 import {
   PRIORITY_PRESETS,
   SCORING_CRITERIA,
 } from '@/constants/pilot-data';
 import {
+  brandPalette,
   CardShadow,
   roofiRadii,
   roofiSpacing,
+  roofiTypography,
 } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { usePilotState } from '@/hooks/use-pilot-state';
@@ -40,20 +40,20 @@ import {
 } from '@/lib/stress';
 import { toast } from '@/lib/toast';
 
-const PRESET_PILL_OPTIONS = PRIORITY_PRESETS.map((p) => ({
+const PRESET_OPTIONS = PRIORITY_PRESETS.map((p) => ({
   id: p.id,
-  label: p.label.replace(' & Erosion', '').replace(' Focus', ''),
+  label: p.label
+    .replace(' & Erosion', '')
+    .replace(' Focus', '')
+    .replace('-First', ''),
 }));
 
-const STRESS_PILL_OPTIONS = CLIMATE_STRESS_SCENARIOS.map((s) => ({
-  id: s.id,
-  label: s.shortLabel,
-}));
-
-const VIEW_MODE_OPTIONS = [
-  { id: 'cards', label: 'Strategy Cards' },
-  { id: 'matrix', label: 'Head-to-Head Matrix' },
-] as const;
+const STRESS_LABELS: Record<ClimateStressId, string> = {
+  baseline: 'Normal',
+  moderate_drought: 'Dry spell',
+  severe_heat_drought: 'Severe dry',
+  intense_rainfall: 'Heavy rain',
+};
 
 export function PlansPanel({
   showPriorityEditor = false,
@@ -63,6 +63,7 @@ export function PlansPanel({
   onTogglePriorityEditor?: () => void;
 }) {
   const theme = useTheme();
+  const isDark = theme.background === '#111214';
   const { session } = useAuth();
   const isOfficer =
     session?.role === 'extension_officer' || session?.role === 'agronomist';
@@ -208,60 +209,163 @@ export function PlansPanel({
 
   return (
     <View style={styles.root}>
-      <View style={styles.controlGroup}>
-        <View style={styles.labelRow}>
-          <Label>YOUR FOCUS</Label>
-          {isOfficer && !onTogglePriorityEditor ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setLocalShowWeights((v) => !v)}
-              style={[
-                styles.tuneChip,
-                {
-                  backgroundColor: weightsVisible
-                    ? theme.personal.surface
-                    : theme.surfaceSubtle,
-                },
-              ]}>
-              <ThemedText
-                type="code"
-                style={{
-                  color: weightsVisible ? theme.personal.ink : theme.secondary,
-                }}>
-                {weightsVisible ? 'HIDE WEIGHTS' : 'TUNE WEIGHTS'}
-              </ThemedText>
-            </Pressable>
-          ) : null}
+      {/* Compact Lightweight Filter Card */}
+      <View
+        style={[
+          styles.filterCard,
+          !isDark && CardShadow,
+          { backgroundColor: theme.surface },
+        ]}>
+        <View style={styles.filterGroup}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.filterLabel, { color: theme.secondary }]}>
+              FOCUS
+            </Text>
+            {isOfficer ? (
+              <View style={styles.officerUtilityRow}>
+                <PressableScale
+                  accessibilityRole="button"
+                  pressedScale={0.95}
+                  onPress={() =>
+                    setViewMode((m) => (m === 'cards' ? 'matrix' : 'cards'))
+                  }
+                  style={[
+                    styles.utilityPill,
+                    {
+                      backgroundColor:
+                        viewMode === 'matrix'
+                          ? theme.personal.surface
+                          : theme.surfaceSubtle,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.utilityPillText,
+                      {
+                        color:
+                          viewMode === 'matrix'
+                            ? theme.personal.ink
+                            : theme.secondary,
+                      },
+                    ]}>
+                    {viewMode === 'matrix' ? 'Cards' : 'Matrix'}
+                  </Text>
+                </PressableScale>
+                {!onTogglePriorityEditor ? (
+                  <PressableScale
+                    accessibilityRole="button"
+                    pressedScale={0.95}
+                    onPress={() => setLocalShowWeights((v) => !v)}
+                    style={[
+                      styles.utilityPill,
+                      {
+                        backgroundColor: weightsVisible
+                          ? theme.personal.surface
+                          : theme.surfaceSubtle,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.utilityPillText,
+                        {
+                          color: weightsVisible
+                            ? theme.personal.ink
+                            : theme.secondary,
+                        },
+                      ]}>
+                      {weightsVisible ? 'Done' : 'Weights'}
+                    </Text>
+                  </PressableScale>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.chipsRow}>
+            {PRESET_OPTIONS.map((opt) => {
+              const active = activePresetId === opt.id;
+              return (
+                <PressableScale
+                  key={opt.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  pressedScale={0.96}
+                  onPress={() => handleSelectPreset(opt.id)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active
+                        ? brandPalette.electricBlue
+                        : theme.surfaceSubtle,
+                    },
+                  ]}>
+                  <Text
+                    style={{
+                      color: active ? '#FFFFFF' : theme.secondary,
+                      fontFamily: active
+                        ? roofiTypography.fontFamily.bodyBold
+                        : roofiTypography.fontFamily.body,
+                      fontSize: 12,
+                    }}>
+                    {opt.label}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
         </View>
-        <SegmentedPillBar
-          options={PRESET_PILL_OPTIONS}
-          selectedId={activePresetId}
-          onSelect={handleSelectPreset}
-        />
-      </View>
 
-      <View style={styles.controlGroup}>
-        <Label>CLIMATE SCENARIO</Label>
-        <SegmentedPillBar
-          options={STRESS_PILL_OPTIONS}
-          selectedId={stressId}
-          onSelect={(id) => setStressId(id as ClimateStressId)}
-        />
+        <View style={styles.filterGroup}>
+          <Text style={[styles.filterLabel, { color: theme.secondary }]}>
+            WEATHER
+          </Text>
+          <View style={styles.chipsRow}>
+            {CLIMATE_STRESS_SCENARIOS.map((sc) => {
+              const active = stressId === sc.id;
+              const isSevere = sc.id !== 'baseline';
+              return (
+                <PressableScale
+                  key={sc.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  pressedScale={0.96}
+                  onPress={() => setStressId(sc.id)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active
+                        ? isSevere
+                          ? theme.gold.surface
+                          : theme.personal.surface
+                        : theme.surfaceSubtle,
+                    },
+                  ]}>
+                  <Text
+                    style={{
+                      color: active
+                        ? isSevere
+                          ? theme.gold.ink
+                          : theme.personal.ink
+                        : theme.secondary,
+                      fontFamily: active
+                        ? roofiTypography.fontFamily.bodyBold
+                        : roofiTypography.fontFamily.body,
+                      fontSize: 12,
+                    }}>
+                    {STRESS_LABELS[sc.id]}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        </View>
       </View>
-
-      {isOfficer ? (
-        <SegmentedPillBar
-          options={VIEW_MODE_OPTIONS}
-          selectedId={viewMode}
-          onSelect={(id) => setViewMode(id as 'cards' | 'matrix')}
-        />
-      ) : null}
 
       {isOfficer && weightsVisible && (
         <View
           style={[
             styles.editorCard,
-            CardShadow,
+            !isDark && CardShadow,
             { backgroundColor: theme.surface },
           ]}>
           <ThemedText type="sectionTitle">Custom Priority Weights</ThemedText>
@@ -297,11 +401,11 @@ export function PlansPanel({
         <View
           style={[
             styles.strategyCard,
-            CardShadow,
+            !isDark && CardShadow,
             { backgroundColor: theme.surface },
           ]}>
           <ThemedText type="sectionTitle">
-            Strategy &amp; Regret Matrix ({activeScenario.shortLabel})
+            Strategy &amp; Regret Matrix ({STRESS_LABELS[stressId]})
           </ThemedText>
           <View
             style={[
@@ -396,7 +500,7 @@ export function PlansPanel({
               key={strategy.code}
               style={[
                 styles.strategyCard,
-                CardShadow,
+                !isDark && CardShadow,
                 { backgroundColor: theme.surface },
               ]}>
               <CropSequenceStrip
@@ -457,7 +561,7 @@ export function PlansPanel({
                         type="code"
                         style={{ color: theme.sage.ink }}>
                         {isOfficer
-                          ? `Lowest-Regret Pick${regretRow ? ` (gap ${(regretRow.maxRegret * 100).toFixed(0)}%)` : ''}`
+                          ? `Lowest-Regret${regretRow ? ` (${(regretRow.maxRegret * 100).toFixed(0)}%)` : ''}`
                           : 'Safest in Hard Weather'}
                       </ThemedText>
                     </View>
@@ -470,7 +574,7 @@ export function PlansPanel({
                       ]}>
                       <Sprout size={13} color={theme.sage.edge} />
                       <ThemedText type="code" themeColor="secondary">
-                        ~{nOffset.ureaBagsSavedPerHa} urea bags/ha saved
+                        Saves {nOffset.ureaBagsSavedPerHa} urea bags/ha
                       </ThemedText>
                     </View>
                   )}
@@ -484,7 +588,7 @@ export function PlansPanel({
                       <ThemedText
                         type="code"
                         style={{ color: theme.personal.ink }}>
-                        -{nOffset.bareDaysAvoided} bare soil days
+                        {nOffset.bareDaysAvoided} fewer bare days
                       </ThemedText>
                     </View>
                   )}
@@ -515,20 +619,20 @@ export function PlansPanel({
                 </View>
               </View>
 
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
+                pressedScale={0.98}
                 onPress={() =>
                   setExpandedCode(isExpanded ? null : strategy.code)
                 }
-                style={({ pressed }) => [
+                style={[
                   styles.expandToggle,
                   { backgroundColor: theme.surfaceSubtle },
-                  pressed && styles.pressed,
                 ]}>
                 <ThemedText type="smallBold" themeColor="secondary">
                   {isExpanded ? 'Hide details' : 'Details'}
                 </ThemedText>
-              </Pressable>
+              </PressableScale>
 
               {isExpanded && (
                 <View style={styles.expandedBody}>
@@ -599,8 +703,14 @@ const styles = StyleSheet.create({
   root: {
     gap: roofiSpacing[4],
   },
-  controlGroup: {
-    gap: 8,
+  filterCard: {
+    borderRadius: roofiRadii['2xl'],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[4],
+    gap: 12,
+  },
+  filterGroup: {
+    gap: 7,
   },
   labelRow: {
     flexDirection: 'row',
@@ -608,10 +718,34 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  tuneChip: {
+  filterLabel: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 10.5,
+    letterSpacing: 0.7,
+  },
+  officerUtilityRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  utilityPill: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: 10,
+    borderCurve: 'continuous',
+  },
+  utilityPillText: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 11,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chip: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 12,
     borderCurve: 'continuous',
   },
   editorCard: {
@@ -717,5 +851,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
-  pressed: { opacity: 0.75 },
 });
