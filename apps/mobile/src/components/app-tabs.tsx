@@ -14,12 +14,9 @@ import { PressableScale } from '@/components/pressable-scale';
 import {
   brandPalette,
   roofiNavigation,
-  roofiRadii,
   roofiTypography,
   rvemMotion,
 } from '@/constants/theme';
-import { usePilotState } from '@/hooks/use-pilot-state';
-import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 const VISIBLE_TABS = new Set(['index', 'guide', 'scan', 'profile']);
@@ -47,16 +44,10 @@ export function RoofiBottomTabBar({
   emitter,
   navigateToTab,
 }: BottomTabBarProps) {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const isDark = scheme === 'dark';
-  const {
-    isConnected,
-    isSyncing,
-    queuedLogsCount,
-    refreshLivePilotData,
-  } = usePilotState();
 
   const activeRoute = state.routes[state.index];
   const activeRouteKey = activeRoute?.key;
@@ -109,35 +100,8 @@ export function RoofiBottomTabBar({
     return null;
   }
 
-  // RVeM elevated dark dock in both light & dark modes for unmistakable contrast
   const dockBg = isDark ? '#20222A' : brandPalette.chineseBlack;
   const inactiveFg = isDark ? '#A1A5B2' : roofiNavigation.inactive;
-
-  // Dynamic tri-electric fill for the detached right-side Sync squircle button
-  const syncFillColor = isSyncing
-    ? brandPalette.ultramarineBlue
-    : !isConnected
-      ? colors.error
-      : queuedLogsCount > 0
-        ? brandPalette.electricYellow
-        : brandPalette.electricGreen;
-
-  const syncIconColor =
-    isSyncing || !isConnected ? '#FFFFFF' : brandPalette.chineseBlack;
-
-  const handleSyncPress = async () => {
-    await refreshLivePilotData();
-    if (!isConnected) {
-      toast.warning(
-        'Offline',
-        queuedLogsCount > 0 ? `${queuedLogsCount} saved on phone` : undefined,
-      );
-    } else if (queuedLogsCount > 0) {
-      toast.info('Syncing', `Uploading ${queuedLogsCount} item(s)...`);
-    } else {
-      toast.success('Synced', 'Data is up to date.');
-    }
-  };
 
   const visibleRoutes = state.routes.filter((route) => {
     if (!VISIBLE_TABS.has(route.name)) return false;
@@ -159,10 +123,9 @@ export function RoofiBottomTabBar({
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 14,
-        gap: 10,
         paddingBottom: Math.max(insets.bottom, 12),
       }}>
-      {/* RVeM Floating Concentric Squircle Dock */}
+      {/* Centered Floating Concentric Squircle Dock */}
       <View
         style={{
           position: 'relative',
@@ -179,7 +142,7 @@ export function RoofiBottomTabBar({
           shadowOpacity: isDark ? 0.45 : 0.22,
           shadowRadius: 18,
           shadowOffset: { width: 0, height: 8 },
-          gap: 2,
+          gap: 4,
         }}>
         {/* Spring-Sliding Selected Squircle Fill */}
         <Animated.View
@@ -214,7 +177,7 @@ export function RoofiBottomTabBar({
                 ? options.title
                 : route.name;
 
-          const iconName = tabIcons[route.name] ?? 'home';
+          const iconName = tabIcons[route.name] ?? 'chat';
           const fg = isFocused ? roofiNavigation.foreground : inactiveFg;
 
           const onPress = () => {
@@ -259,8 +222,8 @@ export function RoofiBottomTabBar({
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 5,
-                paddingHorizontal: 11,
+                gap: 6,
+                paddingHorizontal: 14,
                 borderRadius: INNER_RADIUS,
                 borderCurve: 'continuous',
                 zIndex: 1,
@@ -278,7 +241,7 @@ export function RoofiBottomTabBar({
                   fontFamily: isFocused
                     ? roofiTypography.fontFamily.bodyBold
                     : roofiTypography.fontFamily.body,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   letterSpacing: -0.15,
                 }}>
                 {label}
@@ -287,62 +250,6 @@ export function RoofiBottomTabBar({
           );
         })}
       </View>
-
-      {/* Detached Matching Squircle Sync Action Button */}
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={`Sync satellite data and offline queue (${queuedLogsCount} queued)`}
-        pressedScale={0.95}
-        onPress={() => void handleSyncPress()}
-        style={{
-          position: 'relative',
-          width: DOCK_TOTAL_HEIGHT,
-          height: DOCK_TOTAL_HEIGHT,
-          borderRadius: DOCK_RADIUS,
-          borderCurve: 'continuous',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: syncFillColor,
-          elevation: 10,
-          shadowColor: '#0A0B0E',
-          shadowOpacity: isDark ? 0.42 : 0.2,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 8 },
-        }}>
-        <PlannerIcon
-          name="repeat"
-          size={20}
-          color={syncIconColor}
-          strokeWidth={2.2}
-        />
-
-        {queuedLogsCount > 0 && (
-          <View
-            style={{
-              position: 'absolute',
-              top: -4,
-              right: -4,
-              minWidth: 20,
-              height: 20,
-              paddingHorizontal: 5,
-              borderRadius: roofiRadii.pill,
-              backgroundColor: brandPalette.chineseBlack,
-              borderWidth: 2,
-              borderColor: isDark ? '#20222A' : '#FFFFFF',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-                fontSize: 10.5,
-              }}>
-              {queuedLogsCount > 99 ? '99+' : queuedLogsCount}
-            </Text>
-          </View>
-        )}
-      </PressableScale>
     </View>
   );
 }
