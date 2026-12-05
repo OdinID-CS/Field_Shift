@@ -1,150 +1,63 @@
-import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AshantiMapPreview } from '@/components/ashanti-map-preview';
-import { TopBarHeader } from '@/components/design-system';
-import { PlannerIcon, type PlannerIconName } from '@/components/icons';
-import { ThemedText } from '@/components/themed-text';
-import { Heading } from '@/components/ui';
+import {
+  SegmentedPillBar,
+  TopBarHeader,
+} from '@/components/design-system';
+import { PlansPanel } from '@/components/farm/plans-panel';
+import { ScanPlotPanel } from '@/components/farm/scan-plot-panel';
+import { SeasonsPanel } from '@/components/farm/seasons-panel';
+import { PlotSelectorPill } from '@/components/plot-selector-modal';
 import {
   BottomTabInset,
-  CardShadow,
   MaxContentWidth,
-  roofiRadii,
   roofiSpacing,
-  roofiTypography,
 } from '@/constants/theme';
-import { useAuth } from '@/hooks/use-auth';
-import { usePilotState } from '@/hooks/use-pilot-state';
 import { useTheme } from '@/hooks/use-theme';
 
-interface ToolCardItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  icon: PlannerIconName;
-  tintBg: string;
-  tintInk: string;
-  route: '/calendar' | '/compare' | '/passport' | '/scale-honesty';
-}
+type FarmSegment = 'plans' | 'seasons' | 'scan';
 
-export default function ToolsScreen() {
-  const router = useRouter();
+const FARM_SEGMENTS = [
+  { id: 'plans', label: 'Plans' },
+  { id: 'seasons', label: 'Seasons' },
+  { id: 'scan', label: 'Scan Plot' },
+] as const;
+
+export default function FarmScreen() {
   const theme = useTheme();
-  const { session } = useAuth();
-  const { cells, selectedCell, selectCell } = usePilotState();
+  const { segment } = useLocalSearchParams<{ segment?: string }>();
+  const [activeSegment, setActiveSegment] = useState<FarmSegment>('plans');
 
-  const isOfficerOrAgronomist =
-    session?.role === 'extension_officer' || session?.role === 'agronomist';
-
-  const farmerTools: ToolCardItem[] = [
-    {
-      id: 'calendar',
-      title: 'Planting Calendar',
-      subtitle: 'Wet seasons & planting windows',
-      icon: 'calendar',
-      tintBg: theme.sage.surface,
-      tintInk: theme.sage.ink,
-      route: '/calendar',
-    },
-    {
-      id: 'compare',
-      title: 'Compare Crop Plans',
-      subtitle: 'Compare 5 Ashanti crop rotations',
-      icon: 'compare',
-      tintBg: theme.personal.surface,
-      tintInk: theme.personal.ink,
-      route: '/compare',
-    },
-    {
-      id: 'scan',
-      title: 'Scan My Plot',
-      subtitle: 'Photo check for ground cover',
-      icon: 'passport',
-      tintBg: theme.gold.surface,
-      tintInk: theme.gold.ink,
-      route: '/passport',
-    },
-  ];
-
-  const officerTools: ToolCardItem[] = [
-    {
-      id: 'scale',
-      title: 'Scale Honesty Audit',
-      subtitle: 'Parcel size vs. satellite pixels',
-      icon: 'map',
-      tintBg: theme.pair.surface,
-      tintInk: theme.pair.ink,
-      route: '/scale-honesty',
-    },
-    {
-      id: 'passport',
-      title: 'Evidence Passports',
-      subtitle: 'Data provenance & field checks',
-      icon: 'document',
-      tintBg: theme.sage.surface,
-      tintInk: theme.sage.ink,
-      route: '/passport',
-    },
-  ];
-
-  const renderToolCard = (tool: ToolCardItem) => (
-    <Pressable
-      key={tool.id}
-      accessibilityRole="button"
-      onPress={() => router.push(tool.route)}
-      style={({ pressed }) => [
-        styles.toolCard,
-        CardShadow,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          opacity: pressed ? 0.8 : 1,
-        },
-      ]}>
-      <View style={[styles.iconBox, { backgroundColor: tool.tintBg }]}>
-        <PlannerIcon name={tool.icon} size={20} color={tool.tintInk} />
-      </View>
-      <View style={styles.toolBody}>
-        <ThemedText style={styles.toolTitle}>{tool.title}</ThemedText>
-        <ThemedText type="small" themeColor="secondary">
-          {tool.subtitle}
-        </ThemedText>
-      </View>
-      <PlannerIcon name="chevron" size={18} color={theme.mutedText} />
-    </Pressable>
-  );
+  useEffect(() => {
+    if (segment === 'plans' || segment === 'seasons' || segment === 'scan') {
+      setActiveSegment(segment);
+    }
+  }, [segment]);
 
   return (
     <SafeAreaView
       edges={['top']}
       style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopBarHeader
-        title="Tools"
-        subtitle={selectedCell.zoneName}
-      />
+      <TopBarHeader title="Farm" rightSlot={<PlotSelectorPill />} />
+
+      <View style={styles.segmentWrap}>
+        <SegmentedPillBar
+          options={FARM_SEGMENTS}
+          selectedId={activeSegment}
+          onSelect={(id) => setActiveSegment(id as FarmSegment)}
+        />
+      </View>
 
       <ScrollView
         contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.cardList}>{farmerTools.map(renderToolCard)}</View>
-
-        {isOfficerOrAgronomist ? (
-          <>
-            <View style={styles.sectionHeader}>
-              <Heading title="Extension Officer" />
-            </View>
-
-            <View style={styles.cardList}>{officerTools.map(renderToolCard)}</View>
-
-            <AshantiMapPreview
-              cells={cells}
-              selectedCellId={selectedCell.cellId}
-              onSelectCell={selectCell}
-            />
-          </>
-        ) : null}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        {activeSegment === 'plans' ? <PlansPanel /> : null}
+        {activeSegment === 'seasons' ? <SeasonsPanel /> : null}
+        {activeSegment === 'scan' ? <ScanPlotPanel /> : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -152,6 +65,13 @@ export default function ToolsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  segmentWrap: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: roofiSpacing[5],
+    paddingBottom: roofiSpacing[2],
+  },
   scroll: {
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -161,50 +81,4 @@ const styles = StyleSheet.create({
     paddingBottom: BottomTabInset + roofiSpacing[6],
     gap: roofiSpacing[4],
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rolePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-  },
-  cardList: {
-    gap: 10,
-  },
-  toolCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: roofiRadii['2xl'],
-    borderCurve: 'continuous',
-    padding: roofiSpacing[4],
-  },
-  iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toolBody: {
-    flex: 1,
-    gap: 3,
-  },
-  toolTitle: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 15,
-  },
-  infoNote: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
-    padding: roofiSpacing[3],
-  },
-  flexOne: { flex: 1 },
 });

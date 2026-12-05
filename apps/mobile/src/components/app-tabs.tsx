@@ -364,7 +364,7 @@ export default function AppTabs() {
       />
       <Tabs.Screen
         name="tools"
-        options={{ title: 'Tools', tabBarAccessibilityLabel: 'Tools' }}
+        options={{ title: 'Farm', tabBarAccessibilityLabel: 'Farm' }}
       />
       <Tabs.Screen
         name="profile"
