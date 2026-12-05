@@ -174,7 +174,7 @@ export function AshantiMapExplorer({
             type: "line",
             source: "ashanti-cells",
             paint: {
-              "line-color": ["case", ["==", ["get", "is_selected"], 1], "#0e1a12", "#ffffff"],
+              "line-color": ["case", ["==", ["get", "is_selected"], 1], "#171717", "#ffffff"],
               "line-width": ["case", ["==", ["get", "is_selected"], 1], 3, 1.5],
             },
           });
@@ -239,7 +239,7 @@ export function AshantiMapExplorer({
             {t("title")}
           </h2>
         </div>
-        <MapIcon size={20} className="text-[#275d38]" aria-hidden="true" />
+        <MapIcon size={20} className="text-[#009E4F]" aria-hidden="true" />
       </div>
 
       <div className="sf-map-toolbar">
@@ -372,8 +372,8 @@ export function AshantiMapExplorer({
 
           <div className="sf-inspector-cluster">
             <span className="label">{t("cluster")}</span>
-            <p className="font-semibold text-[#0e1a12]">{selectedFeature.cluster_label_m2}</p>
-            <p className="text-xs text-[#4a5e50] mt-1">
+            <p className="font-semibold text-[#171717]">{selectedFeature.cluster_label_m2}</p>
+            <p className="text-xs text-[#52525B] mt-1">
               M1 Anomaly: {selectedFeature.anomaly_score_m1.toFixed(2)} · Bare Fraction:{" "}
               {Math.round(selectedFeature.bare_period_fraction * 100)}% · Sen Slope:{" "}
               {selectedFeature.trend_sen_slope_mm_yr} mm/yr

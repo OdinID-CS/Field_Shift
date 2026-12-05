@@ -21,7 +21,7 @@ export function GlossaryPopoverBar() {
           </h2>
           <p className="sf-card-subtitle">{t("subtitle")}</p>
         </div>
-        <BookOpen size={20} className="text-[#275d38]" aria-hidden="true" />
+        <BookOpen size={20} className="text-[#009E4F]" aria-hidden="true" />
       </div>
 
       <div className="sf-glossary-bar">

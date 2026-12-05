@@ -536,7 +536,7 @@ export function StrategyComparisonStudio({
                 <tr key={row.strategy.code}>
                   <th scope="row">
                     <div>
-                      <span className="font-semibold text-[#0e1a12]">{row.strategy.name}</span>
+                      <span className="font-semibold text-[#171717]">{row.strategy.name}</span>
                       {row.isLowestRegret && (
                         <span className="sf-regret-badge ml-2">{t("minimaxBadge")}</span>
                       )}

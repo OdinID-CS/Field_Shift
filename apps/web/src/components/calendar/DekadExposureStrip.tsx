@@ -75,7 +75,7 @@ export function DekadExposureStrip({
           </p>
         </div>
 
-        <span className="rounded-full bg-[#EBF1FF] px-3.5 py-1.5 text-xs font-semibold text-[#1E4CE0]">
+        <span className="rounded-full bg-[#E6F8EE] px-3.5 py-1.5 text-xs font-semibold text-[#006B35]">
           {activeMonthName} · {selectedDekad?.daySpan ?? "Days 1–10"}
         </span>
       </div>
@@ -88,22 +88,22 @@ export function DekadExposureStrip({
           const isCloud = item.isCloudGap;
 
           const ringColor = isSelected
-            ? "#3670FF"
+            ? "#009E4F"
             : isBare
               ? "#F9D601"
               : isCloud
-                ? "#3670FF"
-                : "#1FB26B";
+                ? "#0284C7"
+                : "#00D66B";
 
-          const dotColor = isBare ? "#7A6200" : isCloud ? "#3670FF" : "#1FB26B";
+          const dotColor = isBare ? "#7A6200" : isCloud ? "#0284C7" : "#009E4F";
 
           const textColor = isSelected
             ? "#FFFFFF"
             : isBare
               ? "#7A6200"
               : isCloud
-                ? "#1E4CE0"
-                : "#166534";
+                ? "#0369A1"
+                : "#006B35";
 
           return (
             <button
@@ -125,7 +125,7 @@ export function DekadExposureStrip({
               </span>
               <span
                 style={{
-                  backgroundColor: isSelected ? "#3670FF" : "transparent",
+                  backgroundColor: isSelected ? "#009E4F" : "transparent",
                   borderColor: ringColor,
                   color: textColor,
                 }}
@@ -145,7 +145,7 @@ export function DekadExposureStrip({
       {/* Legend */}
       <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-medium text-[#52525B]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#1FB26B]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#009E4F]" />
           Cover OK
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -153,22 +153,22 @@ export function DekadExposureStrip({
           Bare risk
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3670FF]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#0284C7]" />
           Cloud QA
         </span>
       </div>
 
       {/* Selected Dekad Detail Card */}
       {selectedDekad && (
-        <div className="mt-4 rounded-2xl border border-[#E2E4E9] bg-[#EFEFEF] p-3.5">
+        <div className="mt-4 rounded-2xl border border-[#E5E9F0] bg-[#F3F5F8] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-[#171717]">
               {selectedDekad.window.bareFieldRisk ? (
                 <Flame size={16} className="text-[#7A6200]" aria-hidden="true" />
               ) : selectedDekad.isCloudGap ? (
-                <CloudRain size={16} className="text-[#3670FF]" aria-hidden="true" />
+                <CloudRain size={16} className="text-[#0284C7]" aria-hidden="true" />
               ) : (
-                <Sprout size={16} className="text-[#166534]" aria-hidden="true" />
+                <Sprout size={16} className="text-[#009E4F]" aria-hidden="true" />
               )}
               <span>
                 {selectedDekad.code} · {selectedDekad.window.seasonLabel}

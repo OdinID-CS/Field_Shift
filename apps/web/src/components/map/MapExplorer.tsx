@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback, useEffect } from "react";
+import { useRef, useState, useCallback, useSyncExternalStore } from "react";
 import MapGL, { Layer, Source } from "react-map-gl/maplibre";
 import type { MapLayerMouseEvent, MapRef, ViewStateChangeEvent } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -44,9 +44,9 @@ const MAP_STYLE: StyleSpecification = {
 };
 
 const LAYER_FILL_COLORS: Record<MapLayerId, string> = {
-  ndvi: "#1FB26B",
-  "soil-moisture": "#3670FF",
-  rainfall: "#2458DB",
+  ndvi: "#009E4F",
+  "soil-moisture": "#0284C7",
+  rainfall: "#0369A1",
   srtm: "#F9D601",
 };
 
@@ -77,6 +77,9 @@ function isMapLayerId(value: string): value is MapLayerId {
   return MAP_LAYER_IDS.some((layerId) => layerId === value);
 }
 
+const subscribeNoop = () => () => {};
+const getServerWebGL2 = () => null;
+
 export function MapExplorer({
   center,
   zoom,
@@ -96,12 +99,12 @@ export function MapExplorer({
   const [viewport, setViewport] = useState({ longitude: center[0], latitude: center[1], zoom });
   const [hoveredValue, setHoveredValue] = useState<{ layer: MapLayerId; value: number | null; coordinates: [number, number] } | null>(null);
   const [showInfoPanel, setShowInfoPanel] = useState(false);
-  const [webgl2Supported, setWebgl2Supported] = useState<boolean | null>(null);
+  const webgl2Supported = useSyncExternalStore(
+    subscribeNoop,
+    isWebGL2Supported,
+    getServerWebGL2,
+  );
   const [mapRuntimeError, setMapRuntimeError] = useState(false);
-
-  useEffect(() => {
-    setWebgl2Supported(isWebGL2Supported());
-  }, []);
 
   const handleViewportChange = useCallback(
     (event: ViewStateChangeEvent) => {
@@ -244,7 +247,7 @@ export function MapExplorer({
   if (useFallbackMap) {
     const activeLayer = enabledLayers[0] ?? "ndvi";
     return (
-      <div className="map-explorer" style={{ height: "600px", position: "relative", background: "#0E1A12", overflow: "hidden" }}>
+      <div className="map-explorer" style={{ height: "600px", position: "relative", background: "#171717", overflow: "hidden" }}>
         <svg
           viewBox="0 0 800 600"
           role="img"
@@ -257,7 +260,7 @@ export function MapExplorer({
               <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(138, 171, 142, 0.14)" strokeWidth="1" />
             </pattern>
           </defs>
-          <rect width="800" height="600" fill="#0E1A12" />
+          <rect width="800" height="600" fill="#171717" />
           <rect width="800" height="600" fill="url(#ashanti-grid)" />
           <g
             onMouseEnter={() => {
@@ -280,7 +283,7 @@ export function MapExplorer({
                 width="180"
                 height="160"
                 rx="8"
-                fill={LAYER_FILL_COLORS[layerId] ?? "#3670FF"}
+                fill={LAYER_FILL_COLORS[layerId] ?? "#009E4F"}
                 fillOpacity={0.28}
                 stroke="#8AAB8E"
                 strokeWidth="1.5"
@@ -358,7 +361,7 @@ export function MapExplorer({
                 id={layerId}
                 type="fill"
                 paint={{
-                  "fill-color": LAYER_FILL_COLORS[layerId] ?? "#3670FF",
+                  "fill-color": LAYER_FILL_COLORS[layerId] ?? "#009E4F",
                   "fill-opacity": 0.28,
                   "fill-outline-color": "#171717",
                 }}

@@ -32,19 +32,19 @@ export function ScaleHonestyDiagram({
           <span>9–10 km · 8,100 ha</span>
         </div>
 
-        <div className="rounded-xl border border-[#1FB26B]/60 bg-[#EAF7EF]/60 p-3">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[#166534]">
+        <div className="rounded-xl border border-[#00D66B]/50 bg-[#E6F8EE]/60 p-3">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[#006B35]">
             <span>Copernicus DEM Terrain</span>
             <span>90 m · 0.81 ha</span>
           </div>
 
-          <div className="rounded-xl border-2 border-[#3670FF] bg-[#EBF1FF] p-3">
-            <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[#1E4CE0]">
+          <div className="rounded-xl border-2 border-[#009E4F] bg-[#E6F8EE] p-3">
+            <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[#006B35]">
               <span>NASA HLS + iSDAsoil v2</span>
               <span>30 m · 0.09 ha</span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#3670FF]/40 bg-white px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#009E4F]/30 bg-white px-3 py-2.5">
               <div>
                 <p className="text-xs font-bold text-[#171717]">
                   Your Farm Parcel
@@ -63,7 +63,7 @@ export function ScaleHonestyDiagram({
 
       <p className="mt-3 text-xs text-[#52525B]">
         Your <strong className="text-[#171717]">{ha.toFixed(1)} ha</strong> plot
-        is resolved by <strong className="text-[#1E4CE0]">~{hlsPixels} pixels</strong>{" "}
+        is resolved by <strong className="text-[#009E4F]">~{hlsPixels} pixels</strong>{" "}
         at 30 m (HLS/iSDAsoil), whereas a single{" "}
         <strong className="text-[#7A6200]">9 km SMAP box</strong> spans regional
         moisture across {smapRatio.toLocaleString()} similar farms.
