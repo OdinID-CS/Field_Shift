@@ -63,7 +63,6 @@ function CollapsibleChartSection({
   metricValue,
   summary,
   accentColor,
-  span = 'full',
   isOpen,
   onToggle,
   children,
@@ -72,7 +71,6 @@ function CollapsibleChartSection({
   metricValue: string;
   summary: string;
   accentColor: string;
-  span?: 'half' | 'full';
   isOpen: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -102,18 +100,13 @@ function CollapsibleChartSection({
     outputRange: [0.98, 1],
   });
 
-  const isFullWidth = isOpen || span === 'full';
-
   return (
     <View
       style={[
         styles.windowCard,
-        styles.bentoTile,
         CardShadow,
         {
-          width: isFullWidth ? '100%' : undefined,
-          flexBasis: isFullWidth ? '100%' : '48%',
-          flexGrow: isFullWidth ? 0 : 1,
+          width: '100%',
           backgroundColor: theme.surface,
           borderColor: isOpen ? accentColor : 'transparent',
           borderWidth: isOpen ? 1.5 : 0,
@@ -308,21 +301,20 @@ export function SeasonsPanel() {
                 <Heading title="Climate & Canopy Charts" />
               </View>
 
-              <View style={styles.bentoGrid}>
+              <View style={styles.chartsList}>
                 <CollapsibleChartSection
                   title="Vegetation Cover & Moisture"
                   metricValue="46% AVG"
                   summary="MIN 22% · MAX 72%"
-                  accentColor="#1FB26B"
-                  span="half"
+                  accentColor="#00D66B"
                   isOpen={openCharts.moisture}
                   onToggle={() => toggleChart('moisture')}>
                   <InteractiveAreaChartCard
+                    embedded
                     title="Vegetation Cover & Moisture"
                     points={moistureChartPoints}
                     unit="%"
                     colorTone="green"
-                    statChips={['Avg 46%', 'Min 22%', 'Max 72%']}
                     yMin={0}
                     yMax={100}
                     yTickCount={4}
@@ -334,15 +326,14 @@ export function SeasonsPanel() {
                   metricValue="30°C AVG"
                   summary="MIN 27°C · MAX 35°C"
                   accentColor="#F9D601"
-                  span="half"
                   isOpen={openCharts.temperature}
                   onToggle={() => toggleChart('temperature')}>
                   <InteractiveAreaChartCard
+                    embedded
                     title="Air & Surface Temperature"
                     points={tempChartPoints}
                     unit="°C"
                     colorTone="amber"
-                    statChips={['Avg 30°C', 'Min 27°C', 'Max 35°C']}
                     yMin={20}
                     yMax={40}
                     yTickCount={4}
@@ -354,7 +345,6 @@ export function SeasonsPanel() {
                   metricValue="1,426 MM/YR"
                   summary="MM / MONTH · WET VS BARE DIP"
                   accentColor={theme.sage.ink}
-                  span="full"
                   isOpen={openCharts.rain}
                   onToggle={() => toggleChart('rain')}>
                   <View style={styles.statChipsRow}>
@@ -586,14 +576,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: roofiRadii.pill,
   },
-  bentoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  bentoTile: {
-    flexGrow: 1,
-    minWidth: 150,
+  chartsList: {
+    gap: 12,
   },
   chartAccordionHeader: {
     gap: 10,
