@@ -2,24 +2,25 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, ImagePlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { SegmentedPillBar } from '@/components/design-system';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Field, Label } from '@/components/ui';
 import {
+  brandPalette,
   CardShadow,
   roofiRadii,
   roofiSpacing,
+  roofiTypography,
 } from '@/constants/theme';
 import { usePilotState } from '@/hooks/use-pilot-state';
-import { useTheme } from '@/theme/useTheme';
 import { toast } from '@/lib/toast';
 import {
   classifyPlotImageUri,
   type PlotVisionPrediction,
 } from '@/lib/vision-classifier';
+import { useTheme } from '@/theme/useTheme';
 
 const SEASON_NAME_OPTIONS = [
   { id: 'Major', label: 'Major' },
@@ -45,8 +46,60 @@ const YIELD_SIGNAL_OPTIONS = [
   { id: 'Stressed', label: 'Low yield' },
 ] as const;
 
+function ChipGroup<T extends string>({
+  label,
+  options,
+  selectedId,
+  onSelect,
+}: {
+  label: string;
+  options: readonly { id: T; label: string }[];
+  selectedId: T;
+  onSelect: (id: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.group}>
+      <Label>{label}</Label>
+      <View style={styles.chipsRow}>
+        {options.map((opt) => {
+          const active = opt.id === selectedId;
+          return (
+            <PressableScale
+              key={opt.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              pressedScale={0.96}
+              onPress={() => onSelect(opt.id)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: active
+                    ? brandPalette.electricBlue
+                    : theme.surfaceSubtle,
+                },
+              ]}>
+              <Text
+                style={{
+                  color: active ? '#FFFFFF' : theme.secondary,
+                  fontFamily: active
+                    ? roofiTypography.fontFamily.bodyBold
+                    : roofiTypography.fontFamily.body,
+                  fontSize: 12.5,
+                }}>
+                {opt.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function ScanPlotPanel() {
   const theme = useTheme();
+  const isDark = theme.background === '#111214';
   const { logFieldOutcome } = usePilotState();
 
   const [seasonName, setSeasonName] = useState<'Major' | 'Minor' | 'Dry'>(
@@ -132,7 +185,7 @@ export function ScanPlotPanel() {
     <View
       style={[
         styles.card,
-        CardShadow,
+        !isDark && CardShadow,
         { backgroundColor: theme.surface },
       ]}>
       <Label>GROUND COVER SCAN (OFFLINE)</Label>
@@ -194,43 +247,33 @@ export function ScanPlotPanel() {
         </View>
       )}
 
-      <View style={styles.group}>
-        <Label>SEASON</Label>
-        <SegmentedPillBar
-          options={SEASON_NAME_OPTIONS}
-          selectedId={seasonName}
-          onSelect={(id) => setSeasonName(id as 'Major' | 'Minor' | 'Dry')}
-        />
-      </View>
+      <ChipGroup
+        label="SEASON"
+        options={SEASON_NAME_OPTIONS}
+        selectedId={seasonName}
+        onSelect={setSeasonName}
+      />
 
-      <View style={styles.group}>
-        <Label>SOIL COVER</Label>
-        <SegmentedPillBar
-          options={COVER_OPTIONS}
-          selectedId={soilCover}
-          onSelect={(id) => setSoilCover(id as 'Intact' | 'Partial' | 'Bare')}
-        />
-      </View>
+      <ChipGroup
+        label="SOIL COVER"
+        options={COVER_OPTIONS}
+        selectedId={soilCover}
+        onSelect={setSoilCover}
+      />
 
-      <View style={styles.group}>
-        <Label>WATER STRESS</Label>
-        <SegmentedPillBar
-          options={WATER_STRESS_OPTIONS}
-          selectedId={waterStress}
-          onSelect={(id) => setWaterStress(id as 'None' | 'Mild' | 'Severe')}
-        />
-      </View>
+      <ChipGroup
+        label="WATER STRESS"
+        options={WATER_STRESS_OPTIONS}
+        selectedId={waterStress}
+        onSelect={setWaterStress}
+      />
 
-      <View style={styles.group}>
-        <Label>CROP YIELD</Label>
-        <SegmentedPillBar
-          options={YIELD_SIGNAL_OPTIONS}
-          selectedId={yieldSignal}
-          onSelect={(id) =>
-            setYieldSignal(id as 'Strong' | 'Average' | 'Stressed')
-          }
-        />
-      </View>
+      <ChipGroup
+        label="CROP YIELD"
+        options={YIELD_SIGNAL_OPTIONS}
+        selectedId={yieldSignal}
+        onSelect={setYieldSignal}
+      />
 
       <Field
         label="Notes"
@@ -254,7 +297,18 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   group: {
-    gap: 6,
+    gap: 7,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
   visionScanRow: {
     flexDirection: 'row',
