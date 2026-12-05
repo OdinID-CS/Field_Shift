@@ -1,13 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 
+import { PressableScale } from '@/components/pressable-scale';
 import {
   ASHANTI_PILOT_CELLS,
   PRIORITY_PRESETS,
   SEASONAL_VULNERABILITY_CALENDAR,
   type RotationStrategySpec,
 } from '@/constants/pilot-data';
-import { brandPalette, roofiRadii, roofiTypography } from '@/constants/theme';
+import {
+  brandPalette,
+  CardShadow,
+  roofiRadii,
+  roofiTypography,
+} from '@/constants/theme';
 import {
   computeCompareRows,
   type ChatWidget,
@@ -88,7 +94,7 @@ export function ChatWidgetRenderer({
           widget={widget}
           onSelectZone={onSelectZone}
           onSelectArea={onSelectArea}
-          onRunRecommendation={() => onRunPrompt('Best rotation for my cell')}
+          onRunRecommendation={() => onRunPrompt('Best rotation')}
         />
       );
     case 'sms_share':
@@ -109,7 +115,6 @@ export function ChatWidgetRenderer({
 function ChatCompareWidget({
   widget,
   strategies,
-  isOfficer,
   onChooseStrategy,
 }: {
   widget: Extract<ChatWidget, { type: 'compare' }>;
@@ -117,7 +122,8 @@ function ChatCompareWidget({
   isOfficer: boolean;
   onChooseStrategy: ChatWidgetRendererProps['onChooseStrategy'];
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
   const [weights, setWeights] = useState<PriorityWeightsTuple>(widget.weights);
   const [stressId, setStressId] = useState<ClimateStressId>(widget.stressId);
   const [chosenCode, setChosenCode] = useState<string | undefined>(
@@ -141,37 +147,30 @@ function ChatCompareWidget({
   return (
     <View
       style={{
-        padding: 12,
-        borderRadius: roofiRadii.xl,
+        padding: 16,
+        borderRadius: roofiRadii['2xl'],
+        borderCurve: 'continuous',
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        gap: 10,
+        ...(!isDark ? CardShadow : {}),
+        gap: 12,
       }}>
-      <View
+      <Text
         style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
+          color: colors.electricBlue.ink,
+          fontFamily: roofiTypography.fontFamily.bodyBold,
+          fontSize: 11,
+          textTransform: 'uppercase',
+          letterSpacing: 0.7,
         }}>
-        <Text
-          style={{
-            color: brandPalette.ultramarineBlue,
-            fontFamily: roofiTypography.fontFamily.body,
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: 0.6,
-          }}>
-          Compare Crop Plans · {widget.cellId}
-        </Text>
-      </View>
+        Compare Crop Plans
+      </Text>
 
       {/* Priority Focus */}
-      <View style={{ gap: 5 }}>
+      <View style={{ gap: 6 }}>
         <Text
           style={{
             color: colors.textMuted,
-            fontFamily: roofiTypography.fontFamily.body,
+            fontFamily: roofiTypography.fontFamily.bodyBold,
             fontSize: 11,
           }}>
           Your focus
@@ -180,82 +179,88 @@ function ChatCompareWidget({
           {PRIORITY_PRESETS.map((preset) => {
             const active = activePresetId === preset.id;
             return (
-              <Pressable
+              <PressableScale
                 key={preset.id}
+                pressedScale={0.96}
                 onPress={() =>
                   setWeights([...preset.weights] as PriorityWeightsTuple)
                 }
                 style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderRadius: roofiRadii.pill,
+                  paddingHorizontal: 11,
+                  paddingVertical: 7,
+                  borderRadius: 12,
+                  borderCurve: 'continuous',
                   backgroundColor: active
-                    ? brandPalette.ultramarineBlue
-                    : colors.background,
-                  borderWidth: 1,
-                  borderColor: active
-                    ? brandPalette.ultramarineBlue
-                    : colors.border,
+                    ? brandPalette.electricBlue
+                    : colors.surfaceSubtle,
                 }}>
                 <Text
                   style={{
                     color: active ? '#FFFFFF' : colors.text,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    fontFamily: active
+                      ? roofiTypography.fontFamily.bodyBold
+                      : roofiTypography.fontFamily.body,
                     fontSize: 11.5,
                   }}>
                   {PRESET_SHORT_LABELS[preset.id] ?? preset.label}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
       </View>
 
       {/* Weather Condition */}
-      <View style={{ gap: 5 }}>
+      <View style={{ gap: 6 }}>
         <Text
           style={{
             color: colors.textMuted,
-            fontFamily: roofiTypography.fontFamily.body,
+            fontFamily: roofiTypography.fontFamily.bodyBold,
             fontSize: 11,
           }}>
-          Weather test
+          Weather
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {CLIMATE_STRESS_SCENARIOS.map((sc) => {
             const active = stressId === sc.id;
             return (
-              <Pressable
+              <PressableScale
                 key={sc.id}
+                pressedScale={0.96}
                 onPress={() => setStressId(sc.id)}
                 style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderRadius: roofiRadii.pill,
+                  paddingHorizontal: 11,
+                  paddingVertical: 7,
+                  borderRadius: 12,
+                  borderCurve: 'continuous',
                   backgroundColor: active
-                    ? brandPalette.chineseBlack
-                    : colors.background,
-                  borderWidth: 1,
-                  borderColor: active
-                    ? brandPalette.chineseBlack
-                    : colors.border,
+                    ? isDark
+                      ? '#FFFFFF'
+                      : brandPalette.chineseBlack
+                    : colors.surfaceSubtle,
                 }}>
                 <Text
                   style={{
-                    color: active ? '#FFFFFF' : colors.text,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    color: active
+                      ? isDark
+                        ? brandPalette.chineseBlack
+                        : '#FFFFFF'
+                      : colors.text,
+                    fontFamily: active
+                      ? roofiTypography.fontFamily.bodyBold
+                      : roofiTypography.fontFamily.body,
                     fontSize: 11.5,
                   }}>
                   {STRESS_SHORT_LABELS[sc.id]}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
       </View>
 
       {/* Ranked Options */}
-      <View style={{ gap: 8, marginTop: 2 }}>
+      <View style={{ gap: 8 }}>
         {visibleRows.map((row, idx) => {
           const isChosen = chosenCode === row.strategy.code;
           const winPct = Math.round(row.winProb * 100);
@@ -263,15 +268,14 @@ function ChatCompareWidget({
             <View
               key={row.strategy.code}
               style={{
-                padding: 10,
-                borderRadius: 12,
-                backgroundColor: colors.background,
-                borderWidth: 1,
-                borderColor: isChosen
-                  ? colors.success
+                padding: 12,
+                borderRadius: 16,
+                borderCurve: 'continuous',
+                backgroundColor: isChosen
+                  ? colors.electricGreen.surface
                   : idx === 0
-                    ? brandPalette.ultramarineBlue
-                    : colors.border,
+                    ? colors.electricBlue.surface
+                    : colors.surfaceSubtle,
                 gap: 4,
               }}>
               <View
@@ -287,17 +291,20 @@ function ChatCompareWidget({
                     flex: 1,
                     color: colors.text,
                     fontFamily: roofiTypography.fontFamily.displayMedium,
-                    fontSize: 13.5,
+                    fontSize: 14,
                   }}>
                   #{idx + 1} {row.strategy.name}
                 </Text>
                 <Text
                   style={{
-                    color: idx === 0 ? colors.success : colors.textMuted,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    color:
+                      idx === 0 || isChosen
+                        ? colors.electricGreen.ink
+                        : colors.textMuted,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
                     fontSize: 11.5,
                   }}>
-                  {winPct}% match
+                  {winPct}% fit
                 </Text>
               </View>
 
@@ -316,25 +323,28 @@ function ChatCompareWidget({
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  marginTop: 4,
+                  marginTop: 6,
                   gap: 8,
                 }}>
                 <Text
                   style={{
                     color:
                       row.ureaKgSavedPerHa > 0
-                        ? brandPalette.ultramarineBlue
+                        ? colors.electricBlue.ink
                         : colors.textMuted,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    fontFamily:
+                      row.ureaKgSavedPerHa > 0
+                        ? roofiTypography.fontFamily.bodyBold
+                        : roofiTypography.fontFamily.body,
                     fontSize: 11.5,
-                    fontWeight: row.ureaKgSavedPerHa > 0 ? '600' : '400',
                   }}>
                   {row.ureaKgSavedPerHa > 0
                     ? `Saves ~${row.ureaKgSavedPerHa} kg/ha urea`
                     : 'Standard fertilizer'}
                 </Text>
 
-                <Pressable
+                <PressableScale
+                  pressedScale={0.95}
                   onPress={() => {
                     setChosenCode(row.strategy.code);
                     onChooseStrategy({
@@ -345,24 +355,30 @@ function ChatCompareWidget({
                       rankProbabilities: rankProbMap,
                     });
                   }}
-                  style={({ pressed }) => ({
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    borderRadius: roofiRadii.pill,
+                  style={{
+                    paddingHorizontal: 13,
+                    paddingVertical: 7,
+                    borderRadius: 12,
+                    borderCurve: 'continuous',
                     backgroundColor: isChosen
-                      ? colors.success
-                      : brandPalette.chineseBlack,
-                    opacity: pressed ? 0.8 : 1,
-                  })}>
+                      ? brandPalette.electricGreen
+                      : isDark
+                        ? '#FFFFFF'
+                        : brandPalette.chineseBlack,
+                  }}>
                   <Text
                     style={{
-                      color: '#FFFFFF',
-                      fontFamily: roofiTypography.fontFamily.body,
+                      color: isChosen
+                        ? brandPalette.chineseBlack
+                        : isDark
+                          ? brandPalette.chineseBlack
+                          : '#FFFFFF',
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
                       fontSize: 11.5,
                     }}>
                     {isChosen ? 'Chosen' : 'Choose'}
                   </Text>
-                </Pressable>
+                </PressableScale>
               </View>
             </View>
           );
@@ -379,7 +395,8 @@ function ChatCalendarWidget({
   widget: Extract<ChatWidget, { type: 'calendar' }>;
   onCompare: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
   const [filter, setFilter] = useState<'planting' | 'bare' | 'all'>(
     widget.focus ?? 'planting',
   );
@@ -399,73 +416,72 @@ function ChatCalendarWidget({
   return (
     <View
       style={{
-        padding: 12,
-        borderRadius: roofiRadii.xl,
+        padding: 16,
+        borderRadius: roofiRadii['2xl'],
+        borderCurve: 'continuous',
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        gap: 10,
+        ...(!isDark ? CardShadow : {}),
+        gap: 12,
       }}>
       <Text
         style={{
-          color: brandPalette.ultramarineBlue,
-          fontFamily: roofiTypography.fontFamily.body,
+          color: colors.electricBlue.ink,
+          fontFamily: roofiTypography.fontFamily.bodyBold,
           fontSize: 11,
           textTransform: 'uppercase',
-          letterSpacing: 0.6,
+          letterSpacing: 0.7,
         }}>
-        Planting Windows · {widget.zoneName}
+        Planting Windows · {widget.zoneName.split(' ')[0]}
       </Text>
 
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {[
           { id: 'planting', label: 'Best planting' },
-          { id: 'bare', label: 'Dry / Bare risk' },
+          { id: 'bare', label: 'Bare risk' },
           { id: 'all', label: 'Jan–Jun' },
         ].map((item) => {
           const active = filter === item.id;
           return (
-            <Pressable
+            <PressableScale
               key={item.id}
+              pressedScale={0.96}
               onPress={() =>
                 setFilter(item.id as 'planting' | 'bare' | 'all')
               }
               style={{
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                borderRadius: roofiRadii.pill,
+                paddingHorizontal: 11,
+                paddingVertical: 7,
+                borderRadius: 12,
+                borderCurve: 'continuous',
                 backgroundColor: active
-                  ? brandPalette.ultramarineBlue
-                  : colors.background,
-                borderWidth: 1,
-                borderColor: active
-                  ? brandPalette.ultramarineBlue
-                  : colors.border,
+                  ? brandPalette.electricBlue
+                  : colors.surfaceSubtle,
               }}>
               <Text
                 style={{
                   color: active ? '#FFFFFF' : colors.text,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  fontFamily: active
+                    ? roofiTypography.fontFamily.bodyBold
+                    : roofiTypography.fontFamily.body,
                   fontSize: 11.5,
                 }}>
                 {item.label}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
 
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         {windows.map((w) => (
           <View
             key={w.id}
             style={{
-              padding: 9,
-              borderRadius: 10,
-              backgroundColor: colors.background,
-              borderWidth: 1,
-              borderColor: colors.border,
-              gap: 2,
+              padding: 11,
+              borderRadius: 14,
+              borderCurve: 'continuous',
+              backgroundColor: colors.surfaceSubtle,
+              gap: 3,
             }}>
             <View
               style={{
@@ -476,7 +492,7 @@ function ChatCalendarWidget({
               <Text
                 style={{
                   color: colors.text,
-                  fontFamily: roofiTypography.fontFamily.displayMedium,
+                  fontFamily: roofiTypography.fontFamily.bodyBold,
                   fontSize: 12.5,
                 }}>
                 {w.monthLabel} · {w.seasonLabel}
@@ -485,14 +501,14 @@ function ChatCalendarWidget({
                 style={{
                   color:
                     w.rainReliability === 'High'
-                      ? colors.success
+                      ? colors.electricGreen.ink
                       : w.rainReliability === 'Moderate'
-                        ? brandPalette.ultramarineBlue
+                        ? colors.electricBlue.ink
                         : colors.textMuted,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  fontFamily: roofiTypography.fontFamily.bodyBold,
                   fontSize: 11,
                 }}>
-                {w.rainMm} mm · {w.rainReliability} rain
+                {w.rainMm} mm
               </Text>
             </View>
             <Text
@@ -508,25 +524,26 @@ function ChatCalendarWidget({
         ))}
       </View>
 
-      <Pressable
+      <PressableScale
+        pressedScale={0.97}
         onPress={onCompare}
-        style={({ pressed }) => ({
-          paddingVertical: 9,
-          paddingHorizontal: 12,
-          borderRadius: roofiRadii.pill,
-          backgroundColor: brandPalette.chineseBlack,
+        style={{
+          height: 42,
+          borderRadius: 14,
+          borderCurve: 'continuous',
+          backgroundColor: isDark ? '#FFFFFF' : brandPalette.chineseBlack,
           alignItems: 'center',
-          opacity: pressed ? 0.8 : 1,
-        })}>
+          justifyContent: 'center',
+        }}>
         <Text
           style={{
-            color: '#FFFFFF',
-            fontFamily: roofiTypography.fontFamily.body,
-            fontSize: 12,
+            color: isDark ? brandPalette.chineseBlack : '#FFFFFF',
+            fontFamily: roofiTypography.fontFamily.bodyBold,
+            fontSize: 12.5,
           }}>
-          Compare crop plans for this zone
+          Compare crop plans
         </Text>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }
@@ -542,71 +559,72 @@ function ChatZonePickerWidget({
   onSelectArea: (areaHa: number) => void;
   onRunRecommendation: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
   const [selectedCellId, setSelectedCellId] = useState(widget.currentCellId);
   const [selectedArea, setSelectedArea] = useState(widget.currentAreaHa);
 
   return (
     <View
       style={{
-        padding: 12,
-        borderRadius: roofiRadii.xl,
+        padding: 16,
+        borderRadius: roofiRadii['2xl'],
+        borderCurve: 'continuous',
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        gap: 10,
+        ...(!isDark ? CardShadow : {}),
+        gap: 12,
       }}>
       <Text
         style={{
-          color: brandPalette.ultramarineBlue,
-          fontFamily: roofiTypography.fontFamily.body,
+          color: colors.electricBlue.ink,
+          fontFamily: roofiTypography.fontFamily.bodyBold,
           fontSize: 11,
           textTransform: 'uppercase',
-          letterSpacing: 0.6,
+          letterSpacing: 0.7,
         }}>
-        Your Zone & Farm Size
+        Plot & Farm Size
       </Text>
 
       <View style={{ gap: 6 }}>
         <Text
           style={{
             color: colors.textMuted,
-            fontFamily: roofiTypography.fontFamily.body,
+            fontFamily: roofiTypography.fontFamily.bodyBold,
             fontSize: 11,
           }}>
-          Select zone
+          Zone
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {ASHANTI_PILOT_CELLS.map((cell) => {
             const active = selectedCellId === cell.cellId;
             return (
-              <Pressable
+              <PressableScale
                 key={cell.cellId}
+                pressedScale={0.96}
                 onPress={() => {
                   setSelectedCellId(cell.cellId);
                   onSelectZone(cell.cellId);
                 }}
                 style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  borderRadius: roofiRadii.pill,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 12,
+                  borderCurve: 'continuous',
                   backgroundColor: active
-                    ? brandPalette.ultramarineBlue
-                    : colors.background,
-                  borderWidth: 1,
-                  borderColor: active
-                    ? brandPalette.ultramarineBlue
-                    : colors.border,
+                    ? brandPalette.electricBlue
+                    : colors.surfaceSubtle,
                 }}>
                 <Text
                   style={{
                     color: active ? '#FFFFFF' : colors.text,
-                    fontFamily: roofiTypography.fontFamily.body,
-                    fontSize: 11.5,
+                    fontFamily: active
+                      ? roofiTypography.fontFamily.bodyBold
+                      : roofiTypography.fontFamily.body,
+                    fontSize: 12,
                   }}>
-                  {cell.zoneName.split(' ')[0]} ({cell.cellId})
+                  {cell.zoneName.split(' ')[0]}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -616,7 +634,7 @@ function ChatZonePickerWidget({
         <Text
           style={{
             color: colors.textMuted,
-            fontFamily: roofiTypography.fontFamily.body,
+            fontFamily: roofiTypography.fontFamily.bodyBold,
             fontSize: 11,
           }}>
           Farm size
@@ -625,57 +643,64 @@ function ChatZonePickerWidget({
           {AREA_OPTIONS.map((ha) => {
             const active = Math.abs(selectedArea - ha) < 0.05;
             return (
-              <Pressable
+              <PressableScale
                 key={ha}
+                pressedScale={0.96}
                 onPress={() => {
                   setSelectedArea(ha);
                   onSelectArea(ha);
                 }}
                 style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                  borderRadius: roofiRadii.pill,
+                  paddingHorizontal: 13,
+                  paddingVertical: 7,
+                  borderRadius: 12,
+                  borderCurve: 'continuous',
                   backgroundColor: active
-                    ? brandPalette.chineseBlack
-                    : colors.background,
-                  borderWidth: 1,
-                  borderColor: active
-                    ? brandPalette.chineseBlack
-                    : colors.border,
+                    ? isDark
+                      ? '#FFFFFF'
+                      : brandPalette.chineseBlack
+                    : colors.surfaceSubtle,
                 }}>
                 <Text
                   style={{
-                    color: active ? '#FFFFFF' : colors.text,
-                    fontFamily: roofiTypography.fontFamily.body,
-                    fontSize: 11.5,
+                    color: active
+                      ? isDark
+                        ? brandPalette.chineseBlack
+                        : '#FFFFFF'
+                      : colors.text,
+                    fontFamily: active
+                      ? roofiTypography.fontFamily.bodyBold
+                      : roofiTypography.fontFamily.body,
+                    fontSize: 12,
                   }}>
                   {ha} ha
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
       </View>
 
-      <Pressable
+      <PressableScale
+        pressedScale={0.97}
         onPress={onRunRecommendation}
-        style={({ pressed }) => ({
-          paddingVertical: 9,
-          paddingHorizontal: 12,
-          borderRadius: roofiRadii.pill,
-          backgroundColor: brandPalette.ultramarineBlue,
+        style={{
+          height: 44,
+          borderRadius: 14,
+          borderCurve: 'continuous',
+          backgroundColor: brandPalette.electricBlue,
           alignItems: 'center',
-          opacity: pressed ? 0.8 : 1,
-        })}>
+          justifyContent: 'center',
+        }}>
         <Text
           style={{
             color: '#FFFFFF',
-            fontFamily: roofiTypography.fontFamily.body,
-            fontSize: 12.5,
+            fontFamily: roofiTypography.fontFamily.bodyBold,
+            fontSize: 13,
           }}>
-          Get best rotation now
+          Get best rotation
         </Text>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }
@@ -685,7 +710,8 @@ function ChatSmsShareWidget({
 }: {
   widget: Extract<ChatWidget, { type: 'sms_share' }>;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
 
   const handleShare = async () => {
     try {
@@ -700,22 +726,22 @@ function ChatSmsShareWidget({
   return (
     <View
       style={{
-        padding: 12,
-        borderRadius: roofiRadii.xl,
+        padding: 16,
+        borderRadius: roofiRadii['2xl'],
+        borderCurve: 'continuous',
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        gap: 8,
+        ...(!isDark ? CardShadow : {}),
+        gap: 10,
       }}>
       <Text
         style={{
-          color: brandPalette.ultramarineBlue,
-          fontFamily: roofiTypography.fontFamily.body,
+          color: colors.electricBlue.ink,
+          fontFamily: roofiTypography.fontFamily.bodyBold,
           fontSize: 11,
           textTransform: 'uppercase',
-          letterSpacing: 0.6,
+          letterSpacing: 0.7,
         }}>
-        SMS / WhatsApp Summary · {widget.cellId}
+        SMS / WhatsApp Summary
       </Text>
       <Text
         style={{
@@ -723,33 +749,33 @@ function ChatSmsShareWidget({
           fontFamily: roofiTypography.fontFamily.body,
           fontSize: 12.5,
           lineHeight: 18,
-          padding: 10,
-          borderRadius: 10,
-          backgroundColor: colors.background,
-          borderWidth: 1,
-          borderColor: colors.border,
+          padding: 12,
+          borderRadius: 14,
+          borderCurve: 'continuous',
+          backgroundColor: colors.surfaceSubtle,
         }}>
         {widget.message}
       </Text>
-      <Pressable
+      <PressableScale
+        pressedScale={0.97}
         onPress={() => void handleShare()}
-        style={({ pressed }) => ({
-          paddingVertical: 9,
-          paddingHorizontal: 14,
-          borderRadius: roofiRadii.pill,
-          backgroundColor: brandPalette.chineseBlack,
+        style={{
+          height: 42,
+          borderRadius: 14,
+          borderCurve: 'continuous',
+          backgroundColor: isDark ? '#FFFFFF' : brandPalette.chineseBlack,
           alignItems: 'center',
-          opacity: pressed ? 0.8 : 1,
-        })}>
+          justifyContent: 'center',
+        }}>
         <Text
           style={{
-            color: '#FFFFFF',
-            fontFamily: roofiTypography.fontFamily.body,
-            fontSize: 12,
+            color: isDark ? brandPalette.chineseBlack : '#FFFFFF',
+            fontFamily: roofiTypography.fontFamily.bodyBold,
+            fontSize: 12.5,
           }}>
-          Share via SMS / WhatsApp
+          Share SMS / WhatsApp
         </Text>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }
@@ -763,34 +789,44 @@ function ChatDecisionSavedWidget({
   onOpenCalendar: () => void;
   onOpenSmsShare: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
 
   return (
     <View
       style={{
-        padding: 12,
-        borderRadius: roofiRadii.xl,
+        padding: 16,
+        borderRadius: roofiRadii['2xl'],
+        borderCurve: 'continuous',
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.success,
-        gap: 8,
+        ...(!isDark ? CardShadow : {}),
+        gap: 10,
       }}>
-      <Text
+      <View
         style={{
-          color: colors.success,
-          fontFamily: roofiTypography.fontFamily.body,
-          fontSize: 11,
-          textTransform: 'uppercase',
-          letterSpacing: 0.6,
+          alignSelf: 'flex-start',
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          borderRadius: 10,
+          borderCurve: 'continuous',
+          backgroundColor: colors.electricGreen.surface,
         }}>
-        {widget.status === 'synced' ? 'Plan Saved' : 'Saved Offline'} ·{' '}
-        {widget.cellId}
-      </Text>
+        <Text
+          style={{
+            color: colors.electricGreen.ink,
+            fontFamily: roofiTypography.fontFamily.bodyBold,
+            fontSize: 10.5,
+            textTransform: 'uppercase',
+            letterSpacing: 0.6,
+          }}>
+          {widget.status === 'synced' ? 'Plan Saved' : 'Saved Offline'}
+        </Text>
+      </View>
       <Text
         style={{
           color: colors.text,
-          fontFamily: roofiTypography.fontFamily.displayMedium,
-          fontSize: 14,
+          fontFamily: roofiTypography.fontFamily.display,
+          fontSize: 15.5,
         }}>
         {widget.strategyName}
       </Text>
@@ -798,53 +834,53 @@ function ChatDecisionSavedWidget({
         style={{
           color: colors.textMuted,
           fontFamily: roofiTypography.fontFamily.body,
-          fontSize: 12,
+          fontSize: 12.5,
         }}>
         {widget.detail}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
-        <Pressable
+        <PressableScale
+          pressedScale={0.97}
           onPress={onOpenCalendar}
-          style={({ pressed }) => ({
+          style={{
             flex: 1,
-            paddingVertical: 8,
-            paddingHorizontal: 10,
-            borderRadius: roofiRadii.pill,
-            backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.border,
+            height: 40,
+            borderRadius: 14,
+            borderCurve: 'continuous',
+            backgroundColor: colors.surfaceSubtle,
             alignItems: 'center',
-            opacity: pressed ? 0.75 : 1,
-          })}>
+            justifyContent: 'center',
+          }}>
           <Text
             style={{
               color: colors.text,
-              fontFamily: roofiTypography.fontFamily.body,
+              fontFamily: roofiTypography.fontFamily.bodyBold,
               fontSize: 12,
             }}>
             Planting dates
           </Text>
-        </Pressable>
-        <Pressable
+        </PressableScale>
+        <PressableScale
+          pressedScale={0.97}
           onPress={onOpenSmsShare}
-          style={({ pressed }) => ({
+          style={{
             flex: 1,
-            paddingVertical: 8,
-            paddingHorizontal: 10,
-            borderRadius: roofiRadii.pill,
-            backgroundColor: brandPalette.chineseBlack,
+            height: 40,
+            borderRadius: 14,
+            borderCurve: 'continuous',
+            backgroundColor: isDark ? '#FFFFFF' : brandPalette.chineseBlack,
             alignItems: 'center',
-            opacity: pressed ? 0.8 : 1,
-          })}>
+            justifyContent: 'center',
+          }}>
           <Text
             style={{
-              color: '#FFFFFF',
-              fontFamily: roofiTypography.fontFamily.body,
+              color: isDark ? brandPalette.chineseBlack : '#FFFFFF',
+              fontFamily: roofiTypography.fontFamily.bodyBold,
               fontSize: 12,
             }}>
             Share SMS
           </Text>
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );

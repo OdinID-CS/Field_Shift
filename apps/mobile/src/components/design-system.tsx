@@ -1,22 +1,32 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   LayoutChangeEvent,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
 import { PlannerIcon } from '@/components/icons';
+import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import {
+  brandPalette,
   CardShadow,
   Radii,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
+  rvemMotion,
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -139,11 +149,13 @@ export function TopBarHeader({
   subtitle,
   leftAction,
   rightActions = [],
+  rightSlot,
 }: {
   title: string;
   subtitle?: string;
   leftAction?: HeaderAction;
   rightActions?: HeaderAction[];
+  rightSlot?: ReactNode;
 }) {
   const theme = useTheme();
 
@@ -195,8 +207,11 @@ export function TopBarHeader({
         </View>
       </View>
 
-      {rightActions.length > 0 && (
-        <View style={styles.headerRightActions}>
+      {rightSlot ? (
+        <View style={styles.headerRightActions}>{rightSlot}</View>
+      ) : (
+        rightActions.length > 0 && (
+          <View style={styles.headerRightActions}>
           {rightActions.map((action) => {
             const isPrimary = action.variant === 'primary';
             return (
@@ -221,11 +236,17 @@ export function TopBarHeader({
                     size={20}
                     color={theme.onPrimary}
                   />
-                ) : (
+                ) : Platform.OS === 'ios' ? (
                   <SymbolView
                     name={action.icon}
                     size={18}
                     tintColor={theme.foreground}
+                  />
+                ) : (
+                  <PlannerIcon
+                    name="tasks"
+                    size={18}
+                    color={theme.foreground}
                   />
                 )}
                 {action.badgeDot && (
@@ -242,7 +263,8 @@ export function TopBarHeader({
               </Pressable>
             );
           })}
-        </View>
+          </View>
+        )
       )}
     </View>
   );
@@ -263,6 +285,51 @@ export function SegmentedPillBar<T extends string>({
   onSelect: (id: T) => void;
 }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
+  const isDark = theme.background === '#111214';
+
+  const resolvedActiveBg = isDark
+    ? brandPalette.ultramarineBlue
+    : brandPalette.chineseBlack;
+  const resolvedActiveFg = '#FFFFFF';
+
+  const layoutsRef = useRef<
+    Record<string, { x: number; width: number; height: number }>
+  >({});
+  const initializedRef = useRef(false);
+
+  const pillX = useSharedValue(0);
+  const pillWidth = useSharedValue(0);
+  const pillHeight = useSharedValue(38);
+  const pillOpacity = useSharedValue(0);
+
+  const syncPill = (key: string) => {
+    const frame = layoutsRef.current[key];
+    if (!frame) return;
+    if (!initializedRef.current || reduceMotion) {
+      pillX.value = frame.x;
+      pillWidth.value = frame.width;
+      pillHeight.value = frame.height;
+      initializedRef.current = true;
+    } else {
+      pillX.value = withSpring(frame.x, rvemMotion.spring);
+      pillWidth.value = withSpring(frame.width, rvemMotion.spring);
+      pillHeight.value = frame.height;
+    }
+    pillOpacity.value = 1;
+  };
+
+  useEffect(() => {
+    syncPill(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, reduceMotion]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    opacity: pillOpacity.value,
+    width: pillWidth.value,
+    height: pillHeight.value,
+    transform: [{ translateX: pillX.value }],
+  }));
 
   return (
     <View
@@ -271,41 +338,51 @@ export function SegmentedPillBar<T extends string>({
         styles.segmentedContainer,
         {
           backgroundColor: theme.surfaceSubtle,
-          borderColor: theme.border,
         },
       ]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.segmentedIndicator,
+          {
+            backgroundColor: resolvedActiveBg,
+          },
+          indicatorStyle,
+        ]}
+      />
       {options.map((opt) => {
         const active = opt.id === selectedId;
+        const handleLayout = (e: LayoutChangeEvent) => {
+          const { x, width, height } = e.nativeEvent.layout;
+          layoutsRef.current[opt.id] = { x, width, height };
+          if (opt.id === selectedId) {
+            syncPill(opt.id);
+          }
+        };
+
         return (
-          <Pressable
+          <PressableScale
             key={opt.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            pressedScale={0.98}
+            onLayout={handleLayout}
             onPress={() => onSelect(opt.id)}
-            style={({ pressed }) => [
-              styles.segmentedOption,
-              active && {
-                backgroundColor: theme.surface,
-                shadowColor: theme.foreground,
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.06,
-                shadowRadius: 4,
-                elevation: 1,
-              },
-              pressed && styles.pressed,
-            ]}>
+            style={styles.segmentedOption}>
             <Text
               numberOfLines={1}
               style={[
                 styles.segmentedText,
                 {
-                  color: active ? theme.foreground : theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  color: active ? resolvedActiveFg : theme.secondary,
+                  fontFamily: active
+                    ? roofiTypography.fontFamily.bodyBold
+                    : roofiTypography.fontFamily.body,
                 },
               ]}>
               {opt.label}
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -340,7 +417,25 @@ export function KpiMetricCard({
           styles.kpiIconBox,
           { backgroundColor: theme.personal.surface },
         ]}>
-        <SymbolView name={icon} size={18} tintColor={theme.primary} />
+        {Platform.OS === 'ios' ? (
+          <SymbolView name={icon} size={18} tintColor={theme.primary} />
+        ) : (
+          <PlannerIcon
+            name={
+              typeof icon === 'object' && icon !== null
+                ? icon.android === 'water_drop'
+                  ? 'water'
+                  : icon.android === 'eco'
+                    ? 'document'
+                    : icon.android === 'thermostat'
+                      ? 'zap'
+                      : 'water'
+                : 'water'
+            }
+            size={18}
+            color={theme.primary}
+          />
+        )}
       </View>
 
       <View style={styles.kpiBody}>
@@ -380,8 +475,8 @@ export function HeroStatusCard({
   statusLabel: string;
   statusTone?: 'optimal' | 'warning';
   subtitle: string;
-  metaLeft: string;
-  metaRight: string;
+  metaLeft?: string;
+  metaRight?: string;
 }) {
   const theme = useTheme();
   const isWarning = statusTone === 'warning';
@@ -422,20 +517,30 @@ export function HeroStatusCard({
         {subtitle}
       </ThemedText>
 
-      <View style={[styles.divider, { backgroundColor: theme.border }]} />
+      {metaLeft || metaRight ? (
+        <>
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
-      <View style={styles.heroMetaRow}>
-        <View style={styles.heroMetaItem}>
-          <PlannerIcon name="calendar" size={15} color={theme.secondary} />
-          <ThemedText type="smallBold" themeColor="secondary">
-            {metaLeft}
-          </ThemedText>
-        </View>
+          <View style={styles.heroMetaRow}>
+            {metaLeft ? (
+              <View style={styles.heroMetaItem}>
+                <PlannerIcon name="calendar" size={15} color={theme.secondary} />
+                <ThemedText type="smallBold" themeColor="secondary">
+                  {metaLeft}
+                </ThemedText>
+              </View>
+            ) : (
+              <View />
+            )}
 
-        <ThemedText type="small" themeColor="mutedText">
-          {metaRight}
-        </ThemedText>
-      </View>
+            {metaRight ? (
+              <ThemedText type="small" themeColor="mutedText">
+                {metaRight}
+              </ThemedText>
+            ) : null}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -492,6 +597,7 @@ export function InteractiveAreaChartCard({
   yMin,
   yMax,
   yTickCount = 4,
+  embedded = false,
 }: {
   title: string;
   points: ChartPoint[];
@@ -504,6 +610,7 @@ export function InteractiveAreaChartCard({
   yMin?: number;
   yMax?: number;
   yTickCount?: number;
+  embedded?: boolean;
 }) {
   const theme = useTheme();
   const [plotWidth, setPlotWidth] = useState(260);
@@ -513,15 +620,15 @@ export function InteractiveAreaChartCard({
 
   const safeIdx = Math.min(selectedIdx, Math.max(0, points.length - 1));
   const strokeColor =
-    colorTone === 'amber' ? theme.warning : theme.primary;
+    colorTone === 'amber' ? theme.warning : theme.sage.edge;
   const fillTint =
     colorTone === 'amber'
-      ? 'rgba(180, 83, 9, 0.16)'
-      : 'rgba(255, 106, 43, 0.18)';
+      ? 'rgba(249, 214, 1, 0.22)'
+      : 'rgba(0, 214, 107, 0.18)';
   const fillBottomTint =
     colorTone === 'amber'
-      ? 'rgba(180, 83, 9, 0.03)'
-      : 'rgba(255, 106, 43, 0.03)';
+      ? 'rgba(249, 214, 1, 0.03)'
+      : 'rgba(0, 214, 107, 0.03)';
 
   const rawValues = points.map((p) => p.value);
   const minVal =
@@ -574,54 +681,59 @@ export function InteractiveAreaChartCard({
 
   return (
     <View
-      style={[
-        styles.card,
-        CardShadow,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-        },
-      ]}>
-      <View style={styles.chartHeaderRow}>
-        <ThemedText type="sectionTitle">{title}</ThemedText>
+      style={
+        embedded
+          ? undefined
+          : [
+              styles.card,
+              CardShadow,
+              {
+                backgroundColor: theme.surface,
+              },
+            ]
+      }>
+      {!embedded ? (
+        <View style={styles.chartHeaderRow}>
+          <ThemedText type="sectionTitle">{title}</ThemedText>
 
-        {timeframes && timeframes.length > 0 && (
-          <View style={styles.timeframeRow}>
-            {timeframes.map((tf) => {
-              const isActive = tf.id === activeTimeframeId;
-              return (
-                <Pressable
-                  key={tf.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  onPress={() => onSelectTimeframe?.(tf.id)}
-                  style={({ pressed }) => [
-                    styles.timeframePill,
-                    {
-                      backgroundColor: isActive
-                        ? theme.foreground
-                        : theme.surfaceSubtle,
-                    },
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.timeframeText,
+          {timeframes && timeframes.length > 0 && (
+            <View style={styles.timeframeRow}>
+              {timeframes.map((tf) => {
+                const isActive = tf.id === activeTimeframeId;
+                return (
+                  <Pressable
+                    key={tf.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    onPress={() => onSelectTimeframe?.(tf.id)}
+                    style={({ pressed }) => [
+                      styles.timeframePill,
                       {
-                        color: isActive ? theme.background : theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
+                        backgroundColor: isActive
+                          ? theme.foreground
+                          : theme.surfaceSubtle,
                       },
+                      pressed && styles.pressed,
                     ]}>
-                    {tf.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-      </View>
+                    <Text
+                      style={[
+                        styles.timeframeText,
+                        {
+                          color: isActive ? theme.background : theme.secondary,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {tf.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
+      ) : null}
 
-      {statChips && statChips.length > 0 && (
+      {!embedded && statChips && statChips.length > 0 && (
         <View style={styles.statChipsRow}>
           {statChips.map((chip) => (
             <View
@@ -853,11 +965,19 @@ export function SmartInsightCard({
               : theme.personal.surface,
           },
         ]}>
-        <SymbolView
-          name={icon}
-          size={19}
-          tintColor={isAmber ? theme.gold.ink : theme.primary}
-        />
+        {Platform.OS === 'ios' ? (
+          <SymbolView
+            name={icon}
+            size={19}
+            tintColor={isAmber ? theme.gold.ink : theme.primary}
+          />
+        ) : (
+          <PlannerIcon
+            name="shield"
+            size={19}
+            color={isAmber ? theme.gold.ink : theme.primary}
+          />
+        )}
       </View>
 
       <View style={styles.insightContent}>
@@ -875,7 +995,7 @@ export function SmartInsightCard({
 
 export function FieldParcelBanner({
   badgeText,
-  accentColor = '#3670FF',
+  accentColor = '#009E4F',
 }: {
   badgeText: string;
   accentColor?: string;
@@ -894,7 +1014,7 @@ export function FieldParcelBanner({
           styles.aerialPolygon,
           {
             borderColor: accentColor,
-            backgroundColor: 'rgba(54, 112, 255, 0.25)',
+            backgroundColor: 'rgba(0, 158, 79, 0.25)',
           },
         ]}>
         <View style={styles.aerialTagPill}>
@@ -942,14 +1062,14 @@ export function ThreeZoneGaugeBar({
           <View
             style={[
               styles.gaugeSegment,
-              { flex: 38, backgroundColor: '#3670FF' },
+              { flex: 38, backgroundColor: '#009E4F' },
             ]}
           />
           <View
             style={[
               styles.gaugeSegment,
               styles.gaugeSegRight,
-              { flex: 30, backgroundColor: '#1FB26B' },
+              { flex: 30, backgroundColor: '#00D66B' },
             ]}
           />
         </View>
@@ -1067,16 +1187,16 @@ const styles = StyleSheet.create({
   iconButton: {
     width: 40,
     height: 40,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
   primaryCircleButton: {
     width: 40,
     height: 40,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1090,25 +1210,34 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   segmentedContainer: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-    padding: 4,
-    gap: 4,
+    borderRadius: 19,
+    borderCurve: 'continuous',
+    padding: 5,
+  },
+  segmentedIndicator: {
+    position: 'absolute',
+    left: 0,
+    top: 5,
+    borderRadius: 14,
+    borderCurve: 'continuous',
   },
   segmentedOption: {
     flex: 1,
     minHeight: 38,
-    paddingVertical: 8,
+    paddingVertical: 9,
     paddingHorizontal: 10,
-    borderRadius: roofiRadii.pill,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 1,
   },
   segmentedText: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12.5,
+    letterSpacing: -0.15,
   },
   kpiCard: {
     flex: 1,
@@ -1116,7 +1245,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
     gap: 12,
   },
@@ -1124,6 +1253,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1137,8 +1267,8 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: 12,
   },
   heroTopRow: {
@@ -1294,7 +1424,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
     gap: 12,
   },
@@ -1302,6 +1432,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },

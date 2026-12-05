@@ -2,26 +2,26 @@
 
 /* ─── Design Tokens (Roofi + Field Shift Brand Palette) ─────────────────── */
 :root {
-  --bg:            #ffffff;
+  --bg:            #f3f5f8;
   --fg:            #171717;
   --fg-muted:      #52525b;
   --forest:        #171717;
-  --forest-mid:    #3670ff;
-  --forest-light:  #5b8bff;
-  --sage:          #3670ff;
-  --sage-light:    #e2e4e9;
-  --sage-pale:     #efefef;
-  --blue-accent:   #3670ff;
-  --blue-light:    #ebf1ff;
+  --forest-mid:    #009e4f;
+  --forest-light:  #00d66b;
+  --sage:          #009e4f;
+  --sage-light:    #e5e9f0;
+  --sage-pale:     #e6f8ee;
+  --blue-accent:   #009e4f;
+  --blue-light:    #e6f8ee;
   --gold:          #f9d601;
   --gold-surface:  #fff9d6;
   --gold-ink:      #7a6200;
-  --success:       #1fb26b;
-  --success-pale:  #eaf7ef;
-  --border:        #e2e4e9;
-  --surface:       #efefef;
-  --radius-card:   1.5rem;
-  --shadow-card:   0 6px 14px rgba(17, 24, 39, 0.06);
+  --success:       #009e4f;
+  --success-pale:  #e6f8ee;
+  --border:        #e5e9f0;
+  --surface:       #e9edf3;
+  --radius-card:   1.625rem;
+  --shadow-card:   0 6px 18px rgba(23, 23, 23, 0.05);
   --nav-h:         68px;
 }
 
@@ -277,22 +277,22 @@ body {
 .btn:active { transform: translateY(0); }
 
 .btn-primary {
-  background: var(--forest);
+  background: var(--forest-mid);
   color: #fff;
 }
 .btn-primary:hover {
-  background: var(--forest-light);
-  box-shadow: 0 8px 24px rgba(26, 61, 40, 0.28);
+  background: #007a3d;
+  box-shadow: 0 8px 24px rgba(0, 158, 79, 0.25);
 }
 
 .btn-secondary {
-  background: transparent;
+  background: #ffffff;
   color: var(--forest);
   border: 1.5px solid var(--border);
 }
 .btn-secondary:hover {
   background: var(--sage-pale);
-  border-color: var(--sage);
+  border-color: var(--forest-mid);
 }
 
 .btn-ghost {
@@ -325,9 +325,9 @@ body {
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 10%, rgba(138, 171, 142, 0.18) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(45, 95, 166, 0.07) 0%, transparent 50%),
-    linear-gradient(180deg, #f7faf7 0%, #ffffff 100%);
+    radial-gradient(ellipse 75% 55% at 50% 8%, rgba(0, 158, 79, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 85% 78%, rgba(249, 214, 1, 0.1) 0%, transparent 55%),
+    linear-gradient(180deg, #eef6f1 0%, #f3f5f8 100%);
 }
 
 .hero-grid {
@@ -1304,7 +1304,7 @@ body {
 }
 
 .sf-nav-link.is-active {
-  background: var(--forest);
+  background: #007a3d;
   color: #ffffff;
 }
 
@@ -1368,7 +1368,7 @@ body {
 /* ─── Page Layout ─────────────────────────────────────────────────────── */
 .sf-page-main {
   padding-block: 2rem 5rem;
-  background: var(--surface);
+  background: var(--bg);
   flex: 1;
 }
 
@@ -1411,7 +1411,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: 1.5rem;
-  box-shadow: 0 2px 12px rgba(26, 61, 40, 0.03);
+  box-shadow: var(--shadow-card);
 }
 
 .sf-card-header {
@@ -1551,8 +1551,8 @@ body {
 
 .tier-established,
 .tier-validated {
-  background: #dff2e4;
-  color: #16512c;
+  background: #e6f8ee;
+  color: #006b35;
 }
 
 .tier-derived {
@@ -1918,9 +1918,9 @@ body {
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 0.85rem;
-  border-radius: 10px;
-  background: #dff2e4;
-  color: #16512c;
+  border-radius: 14px;
+  background: #e6f8ee;
+  color: #006b35;
   font-size: 0.83rem;
 }
 
@@ -1935,17 +1935,23 @@ body {
 
 /* Tablist guideline: WCAG non-color active indicator via bottom border pseudo-element */
 .sf-tablist {
-  display: inline-flex;
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  flex-wrap: nowrap;
   border-bottom: 1px solid var(--border);
   gap: 0.25rem;
+  scrollbar-width: none;
 }
 
 .sf-tab-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 0.4rem;
-  padding: 0.55rem 0.95rem;
+  padding: 0.65rem 1rem;
   border: none;
   background: transparent;
   font-size: 0.875rem;
@@ -1962,7 +1968,7 @@ body {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 3px solid var(--forest);
+  border-block-end: 3px solid var(--forest-mid);
 }
 
 .sf-status-toast {
@@ -1971,8 +1977,8 @@ body {
   gap: 0.4rem;
   padding: 0.4rem 0.8rem;
   border-radius: 100px;
-  background: #dff2e4;
-  color: #16512c;
+  background: #e6f8ee;
+  color: #006b35;
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -2031,8 +2037,8 @@ body {
   font-weight: 700;
   padding: 0.16rem 0.5rem;
   border-radius: 100px;
-  background: #dff2e4;
-  color: #16512c;
+  background: #e6f8ee;
+  color: #006b35;
 }
 
 .sf-strategy-title {
@@ -2075,7 +2081,7 @@ body {
 }
 
 .sf-delta-tag.is-pos {
-  color: #16512c;
+  color: #006b35;
 }
 
 .sf-metrics-mini-grid {
@@ -2362,9 +2368,9 @@ dialog::backdrop {
 
 .sf-anchored-popover-inner {
   position: relative;
-  background: #0e1a12;
+  background: #171717;
   color: #ffffff;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 0.9rem 1rem;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
   font-size: 0.84rem;
@@ -2374,13 +2380,13 @@ dialog::backdrop {
 .sf-popover-heading {
   font-weight: 700;
   margin-bottom: 0.25rem;
-  color: #c8dbc9;
+  color: #00d66b;
 }
 
 .sf-popover-why {
   margin-top: 0.4rem;
   font-size: 0.78rem;
-  color: #a9c4ac;
+  color: #d4d4d8;
 }
 
 /* ─── Extension Officer Portal & Forms ────────────────────────────────── */
@@ -2517,9 +2523,9 @@ dialog::backdrop {
 }
 
 .sf-handset-screen {
-  background: #d8ead6;
-  color: #0e1a12;
-  border-radius: 10px;
+  background: #e6f8ee;
+  color: #171717;
+  border-radius: 12px;
   padding: 0.85rem;
   min-height: 205px;
   font-family: var(--font-mono), monospace;
@@ -3242,7 +3248,7 @@ dialog::backdrop {
 
 .scale-comparison-visual .bar.farm {
   background: var(--blue-light);
-  color: #1e4ce0;
+  color: #006b35;
 }
 
 .scale-comparison-visual .bar.pixel {

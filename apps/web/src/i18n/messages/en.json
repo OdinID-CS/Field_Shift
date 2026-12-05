@@ -1,9 +1,10 @@
 {
   "nav": {
-    "overview": "Overview",
-    "workspace": "Decision Studio",
-    "officer": "Extension Officer",
-    "smsUssd": "SMS / USSD Mock",
+    "overview": "Home",
+    "advisor": "Crop Advisor",
+    "workspace": "Farm Studio",
+    "officer": "Officer Portal",
+    "smsUssd": "SMS / USSD",
     "openStudio": "Open Studio",
     "syncOnline": "Live Connected",
     "syncOffline": "Offline Cache",
@@ -15,8 +16,9 @@
     "titleLead": "Agriculture,",
     "titleEmphasis": "Informed by Earth.",
     "subtitle": "ScalarField translates NASA Earth observations, multi-criteria decision analysis, and evidence transparency into clear Ashanti crop-rotation intelligence — online or offline.",
-    "ctaPrimary": "Launch Decision Studio",
-    "ctaSecondary": "Try *920*44# SMS/USSD",
+    "ctaPrimary": "Ask Crop Advisor",
+    "ctaSecondary": "Open Farm Studio",
+    "ctaUssd": "Try *920*44# 2G USSD",
     "ctaOfficer": "Extension Officer Portal",
     "scroll": "Scroll",
     "aboutLabel": "Our Approach",
@@ -139,5 +141,23 @@
     "copySms": "Copy Bilingual SMS",
     "copied": "Copied SMS to clipboard",
     "generateTitle": "Configure Live Advisory"
+  },
+  "advisor": {
+    "badge": "Bilingual Farmer Advisor · English & Ashanti Twi",
+    "title": "Ask about crops, rain, or soil.",
+    "subtitle": "Tell us your location, farm size, or weather worry. Every answer is grounded in NASA satellite data and checked against 2,000 seasonal simulations.",
+    "contextTitle": "Plot Context",
+    "cellLabel": "Corridor Cell",
+    "areaLabel": "Plot Size (ha)",
+    "stressLabel": "Weather Outlook",
+    "inputPlaceholder": "Ask e.g. Best maize rotation for Ejura if rain is late, or how to save urea...",
+    "send": "Ask Advisor",
+    "sending": "Thinking...",
+    "openInStudio": "Explore in Farm Studio",
+    "openInSms": "Send as 2G SMS",
+    "topPickLabel": "Top Recommended Rotation",
+    "lowestRegretLabel": "Lowest Climate Regret",
+    "ureaLabel": "Urea Saved",
+    "disclaimer": "Advisor recommendations reflect Ashanti pilot data and deterministic scoring. Verify local field drainage and seed availability with your MoFA officer."
   }
 }

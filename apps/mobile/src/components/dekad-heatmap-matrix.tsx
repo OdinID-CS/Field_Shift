@@ -81,15 +81,14 @@ export function DekadHeatmapMatrix({
       style={[
         styles.card,
         CardShadow,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        { backgroundColor: theme.surface, borderWidth: 0, borderCurve: 'continuous' },
       ]}>
-      {/* Autis Planner Calendar Header Row */}
+      {/* Calendar Header Row */}
       <View style={styles.headerRow}>
         <View style={styles.titleBlock}>
-          <Label>36-DEKAD EXPOSURE CALENDAR</Label>
           <View style={styles.monthHeadingRow}>
             <Text style={[styles.monthDisplayTitle, { color: theme.foreground }]}>
-              {selectedDekad?.window.monthLabel.toUpperCase() ?? 'JAN'}
+              {activeMonthName.toUpperCase()}
             </Text>
           </View>
         </View>
@@ -100,7 +99,7 @@ export function DekadHeatmapMatrix({
             { backgroundColor: theme.personal.surface },
           ]}>
           <Text style={[styles.bareCountText, { color: theme.personal.ink }]}>
-            {activeMonthName} · {selectedDekad?.daySpan ?? 'Days 1–10'}
+            {selectedDekad?.daySpan ?? 'Days 1–10'}
           </Text>
         </View>
       </View>

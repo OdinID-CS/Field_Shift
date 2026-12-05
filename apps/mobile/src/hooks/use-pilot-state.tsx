@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 
 import {
@@ -60,12 +61,16 @@ interface PilotStateValue {
   queuedLogsCount: number;
   isConnected: boolean;
   isSyncing: boolean;
+  officerMode: boolean;
+  setOfficerMode: (enabled: boolean) => void;
   refreshLivePilotData: () => Promise<void>;
   logFarmerDecision: (request: FarmerDecisionRequest) => Promise<SubmissionResult>;
   logFieldOutcome: (
     request: Omit<OutcomeReportInput, 'cellId'>,
   ) => Promise<SubmissionResult>;
 }
+
+const OFFICER_MODE_STORAGE_KEY = 'fieldshift.officer_mode.v1';
 
 const PilotStateContext = createContext<PilotStateValue | null>(null);
 
@@ -89,6 +94,29 @@ export function PilotStateProvider({ children }: { children: ReactNode }) {
   );
   const [isConnected, setIsConnected] = useState<boolean>(true);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [officerMode, setOfficerModeState] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(OFFICER_MODE_STORAGE_KEY)
+      .then((raw) => {
+        if (active && raw === 'true') {
+          setOfficerModeState(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setOfficerMode = useCallback((enabled: boolean) => {
+    setOfficerModeState(enabled);
+    void AsyncStorage.setItem(
+      OFFICER_MODE_STORAGE_KEY,
+      enabled ? 'true' : 'false',
+    ).catch(() => undefined);
+  }, []);
 
   const applyHydratedOrCached = useCallback(
     async (
@@ -270,6 +298,8 @@ export function PilotStateProvider({ children }: { children: ReactNode }) {
         queuedLogsCount,
         isConnected,
         isSyncing,
+        officerMode,
+        setOfficerMode,
         refreshLivePilotData,
         logFarmerDecision,
         logFieldOutcome,

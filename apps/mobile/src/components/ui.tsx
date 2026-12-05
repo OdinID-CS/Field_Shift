@@ -13,8 +13,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PressableScale } from '@/components/pressable-scale';
 import {
   BottomTabInset,
+  brandPalette,
+  CardShadow,
   MaxContentWidth,
   roofiRadii,
   roofiSpacing,
@@ -114,16 +117,17 @@ export function Field({
   const { colors } = useTheme();
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.secondary }]}>{label}</Text>
+      {label ? (
+        <Text style={[styles.label, { color: colors.secondary }]}>{label}</Text>
+      ) : null}
       <TextInput
-        placeholderTextColor={colors.secondary}
-        selectionColor={colors.accent}
+        placeholderTextColor={colors.mutedText}
+        selectionColor={colors.primary}
         style={[
           styles.input,
           {
             color: colors.foreground,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.surfaceSubtle,
           },
           style,
         ]}
@@ -149,38 +153,45 @@ export function Button({
   busy?: boolean;
   networkRequired?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { isConnected } = usePilotState();
   const offline = networkRequired && !isConnected;
   const unavailable = disabled || busy || offline;
+  const isDark = scheme === 'dark';
+
+  const bgColor = unavailable
+    ? colors.surfaceSubtle
+    : secondary
+      ? isDark
+        ? colors.surfaceSubtle
+        : brandPalette.chineseBlack
+      : colors.primary;
+
+  const fgColor = unavailable
+    ? colors.mutedText
+    : secondary
+      ? '#FFFFFF'
+      : colors.onPrimary;
+
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: unavailable }}
       onPress={onPress}
       disabled={unavailable}
-      style={({ pressed }) => [
+      pressedScale={0.97}
+      style={[
         styles.button,
         {
-          backgroundColor: secondary ? colors.surface : colors.primary,
-          borderColor: secondary ? colors.border : colors.primary,
-          opacity: unavailable ? 0.55 : pressed ? 0.84 : 1,
+          backgroundColor: bgColor,
         },
       ]}>
       {busy ? (
-        <ActivityIndicator
-          color={secondary ? colors.accent : colors.onPrimary}
-        />
+        <ActivityIndicator color={fgColor} />
       ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            { color: secondary ? colors.foreground : colors.onPrimary },
-          ]}>
-          {title}
-        </Text>
+        <Text style={[styles.buttonText, { color: fgColor }]}>{title}</Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -215,16 +226,15 @@ export function Card({
   children: ReactNode;
   style?: ViewStyle;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   return (
     <View
       style={[
         styles.card,
         {
-          borderColor: colors.border,
           backgroundColor: colors.surface,
-          shadowColor: colors.foreground,
         },
+        scheme !== 'dark' && CardShadow,
         style,
       ]}>
       {children}
@@ -344,12 +354,10 @@ const styles = StyleSheet.create({
   },
   heading: { gap: roofiSpacing[1], marginBottom: roofiSpacing[2] },
   title: {
-    fontFamily: roofiTypography.fontFamily.displayMedium,
+    fontFamily: roofiTypography.fontFamily.display,
     fontSize: roofiTypography.fontSize.screenTitle,
     lineHeight: roofiTypography.lineHeight.screenTitle,
-    fontWeight: '500',
-    letterSpacing: -0.35,
-    textTransform: 'uppercase',
+    letterSpacing: -0.4,
   },
   subtitle: {
     fontFamily: roofiTypography.fontFamily.body,
@@ -358,33 +366,32 @@ const styles = StyleSheet.create({
   },
   field: { gap: 7 },
   label: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontSize: roofiTypography.fontSize.label,
-    fontWeight: '500',
-    letterSpacing: 0.5,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
   input: {
     minHeight: 48,
     borderRadius: roofiRadii.lg,
-    borderWidth: 1,
+    borderCurve: 'continuous',
     paddingHorizontal: roofiSpacing[4],
     paddingVertical: 12,
     fontFamily: roofiTypography.fontFamily.body,
     fontSize: roofiTypography.fontSize.body,
   },
   button: {
-    minHeight: 44,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    height: 48,
+    borderRadius: roofiRadii.lg,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: roofiSpacing[5],
   },
   buttonText: {
-    fontFamily: roofiTypography.fontFamily.body,
-    fontSize: roofiTypography.fontSize.button,
-    fontWeight: '500',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 14,
+    letterSpacing: -0.1,
   },
   quietButton: {
     minHeight: 44,
@@ -392,19 +399,14 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   quietText: {
-    fontFamily: roofiTypography.fontFamily.body,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: roofiTypography.fontSize.body,
-    fontWeight: '500',
   },
   card: {
-    borderWidth: 1,
     borderRadius: roofiRadii['2xl'],
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: roofiSpacing[3],
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.035,
-    shadowRadius: 12,
-    elevation: 1,
   },
   body: {
     fontFamily: roofiTypography.fontFamily.body,

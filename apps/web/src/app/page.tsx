@@ -1,467 +1,440 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Brain, Compass, Leaf, Satellite, ShieldCheck, Smartphone } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  Compass,
+  Droplets,
+  Leaf,
+  MessageCircle,
+  Satellite,
+  ShieldCheck,
+  Smartphone,
+  Sprout,
+} from "lucide-react";
 import { AppNav } from "@/components/AppNav";
-import { SeasonalVulnerabilityCalendar } from "@/components/calendar";
-import { MapExplorer } from "@/components/map";
-import { ScaleHonestyBanner } from "@/components/scale-honesty";
-import { StrategyComparisonSection } from "@/components/decision/StrategyComparisonSection";
-import { Glossary, GlossaryTooltipTrigger, InlineGlossary } from "@/components/ui";
-import { dataAccess } from "@/lib/data-access";
-import { calendarFixtures, mapFixtures, scaleHonestyFixtures } from "@/lib/fixtures";
-import type { CalendarData, MapData } from "@/lib/data-access";
+import { useAppShell } from "@/components/I18nProvider";
 
-/* ─── Farmland SVG Art ──────────────────────────────────────────────── */
-function FarmlandArt() {
+function FarmlandSatellitePreview() {
   return (
     <svg
-      viewBox="0 0 1200 420"
+      viewBox="0 0 960 320"
       xmlns="http://www.w3.org/2000/svg"
-      className="satellite-svg"
-      aria-label="Satellite-derived Ashanti farmland visualization"
+      className="h-full w-full object-cover"
+      aria-label="Ashanti Region 30m HLS and SMAP satellite footprint preview"
       role="img"
     >
       <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0d2b1a" />
-          <stop offset="100%" stopColor="#1a3d28" />
+        <linearGradient id="sf-sky" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#0f291c" />
+          <stop offset="100%" stopColor="#171717" />
         </linearGradient>
-        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#2d5a3d" />
-          <stop offset="100%" stopColor="#1e4a2e" />
+        <linearGradient id="sf-plot-a" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#009E4F" />
+          <stop offset="100%" stopColor="#006B35" />
         </linearGradient>
-        <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4a7c5e" />
-          <stop offset="100%" stopColor="#3a6a4c" />
+        <linearGradient id="sf-plot-b" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#00D66B" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#009E4F" stopOpacity="0.85" />
         </linearGradient>
-        <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#8aab7a" />
-          <stop offset="100%" stopColor="#6a8f5a" />
+        <linearGradient id="sf-plot-c" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F9D601" stopOpacity="0.75" />
+          <stop offset="100%" stopColor="#C9A800" stopOpacity="0.8" />
         </linearGradient>
-        <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#c4a855" />
-          <stop offset="100%" stopColor="#a88c3a" />
-        </linearGradient>
-        <linearGradient id="g5" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#5a8a6a" />
-          <stop offset="100%" stopColor="#3d6a4e" />
-        </linearGradient>
-        <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
-          <stop offset="0%" stopColor="transparent" />
-          <stop offset="100%" stopColor="rgba(0,0,0,0.5)" />
-        </radialGradient>
       </defs>
-      <rect width="1200" height="420" fill="url(#sky)" />
-      <polygon points="0,80 220,60 240,200 0,220" fill="url(#g1)" opacity="0.95" />
-      <polygon points="220,60 420,40 450,180 240,200" fill="url(#g3)" opacity="0.9" />
-      <polygon points="420,40 680,30 700,160 450,180" fill="url(#g4)" opacity="0.85" />
-      <polygon points="680,30 920,50 930,190 700,160" fill="url(#g2)" opacity="0.9" />
-      <polygon points="920,50 1200,30 1200,180 930,190" fill="url(#g5)" opacity="0.88" />
-      <polygon points="0,220 240,200 260,350 0,370" fill="url(#g5)" opacity="0.9" />
-      <polygon points="240,200 450,180 470,330 260,350" fill="url(#g1)" opacity="0.95" />
-      <polygon points="450,180 700,160 720,310 470,330" fill="url(#g2)" opacity="0.88" />
-      <polygon points="700,160 930,190 940,340 720,310" fill="url(#g3)" opacity="0.92" />
-      <polygon points="930,190 1200,180 1200,360 940,340" fill="url(#g4)" opacity="0.82" />
-      <rect x="755" y="140" width="120" height="70" rx="2" fill="none" stroke="#6bbcf5" strokeWidth="1.5" strokeDasharray="6,4" opacity="0.7" />
-      <text x="763" y="157" fontSize="9" fill="#6bbcf5" fontFamily="monospace">SMAP / ERA5-Land (9 km)</text>
-      <circle cx="316" cy="96" r="24" fill="none" stroke="#8aab8e" strokeWidth="1.5" strokeDasharray="4,4" />
-      <text x="275" y="65" fontSize="9" fill="#c8dbc9" fontFamily="monospace">HLS / iSDAsoil (30 m)</text>
-      <text x="16" y="24" fontSize="9" fill="rgba(200,219,201,0.7)" fontFamily="monospace">
-        ASHANTI PILOT GRID (50 x 50 KM) · GHANA
+
+      <rect width="960" height="320" fill="url(#sf-sky)" />
+      <polygon points="0,40 240,25 270,155 0,175" fill="url(#sf-plot-a)" opacity="0.92" />
+      <polygon points="240,25 510,18 535,140 270,155" fill="url(#sf-plot-b)" opacity="0.85" />
+      <polygon points="510,18 760,36 775,165 535,140" fill="url(#sf-plot-c)" opacity="0.78" />
+      <polygon points="760,36 960,20 960,170 775,165" fill="url(#sf-plot-a)" opacity="0.86" />
+      <polygon points="0,175 270,155 290,305 0,320" fill="url(#sf-plot-b)" opacity="0.72" />
+      <polygon points="270,155 535,140 555,295 290,305" fill="url(#sf-plot-a)" opacity="0.95" />
+      <polygon points="535,140 775,165 790,300 555,295" fill="url(#sf-plot-b)" opacity="0.88" />
+      <polygon points="775,165 960,170 960,320 790,300" fill="url(#sf-plot-c)" opacity="0.74" />
+
+      {/* 9km SMAP box */}
+      <rect
+        x="595"
+        y="96"
+        width="170"
+        height="92"
+        rx="8"
+        fill="none"
+        stroke="#F9D601"
+        strokeWidth="2"
+        strokeDasharray="6,4"
+      />
+      <text x="606" y="116" fontSize="11" fill="#F9D601" fontFamily="monospace" fontWeight="700">
+        SMAP Soil Box (9 km)
       </text>
-      <rect width="1200" height="420" fill="url(#vignette)" />
+
+      {/* 30m HLS Farm Target */}
+      <circle cx="388" cy="195" r="28" fill="rgba(0,214,107,0.18)" stroke="#00D66B" strokeWidth="2.5" />
+      <circle cx="388" cy="195" r="6" fill="#FFFFFF" />
+      <text x="278" y="242" fontSize="11" fill="#FFFFFF" fontFamily="monospace" fontWeight="700">
+        HLS + iSDAsoil Field Match (30 m)
+      </text>
+
+      <text x="22" y="28" fontSize="11" fill="rgba(255,255,255,0.78)" fontFamily="monospace">
+        ASHANTI CORRIDOR · EJURA–KUMASI 50 × 50 KM PILOT
+      </text>
     </svg>
   );
 }
 
-/* ─── Challenge ─────────────────────────────────────────────────────── */
-function Challenge() {
-  return (
-    <section className="challenge section" id="about" aria-labelledby="challenge-heading">
-      <div className="container">
-        <div className="challenge-inner">
-          <div>
-            <span className="label challenge-label reveal">The Challenge</span>
-            <div className="section-divider" style={{ background: "linear-gradient(90deg, #8aab8e, #4a7c5e)" }} />
-            <h2 id="challenge-heading" className="display-lg challenge-heading reveal reveal-delay-1">
-              Farming in a<br />changing climate.
-            </h2>
-            <p className="body-lg challenge-body reveal reveal-delay-2">
-              Growing seasons are shifting. Rain can arrive late, stop early,
-              or fall in intense bursts. With changing heat and water stress,
-              each season brings new uncertainty to decisions made in the field.
-            </p>
-            <p className="body-lg challenge-body reveal reveal-delay-3" style={{ marginTop: "1rem" }}>
-              Earth observations offer a wider view, but turning satellite
-              signals into useful local context takes care, agricultural
-              knowledge, and an honest account of what the data can — and
-              cannot — tell us.
-            </p>
-          </div>
-
-          <div className="challenge-stats reveal reveal-delay-2">
-            {[
-              {
-                title: "Shifting seasons",
-                body: "Planting windows can move as temperature and rainfall patterns change.",
-              },
-              {
-                title: "Uncertain rainfall",
-                body: "Timing and distribution matter as much as seasonal totals.",
-              },
-              {
-                title: "Water and heat stress",
-                body: "Local conditions can vary across a landscape and from season to season.",
-              },
-              {
-                title: "Fragmented signals",
-                body: "Satellite data needs context before it can support a farm-level decision.",
-              },
-            ].map((signal, i) => (
-              <article className="stat-card" key={signal.title}>
-                <span className="challenge-signal-index">0{i + 1} / FIELD REALITY</span>
-                <h3 className="challenge-signal-title">{signal.title}</h3>
-                <p className="challenge-signal-body">{signal.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─── Seasonal Vulnerability Calendar ───────────────────────────────── */
-function VulnerabilityCalendarSection() {
-  const [calendarData, setCalendarData] = useState<CalendarData>(calendarFixtures);
-  const [selectedDekad, setSelectedDekad] = useState<string | null>(null);
-  const [usingFixtures, setUsingFixtures] = useState(false);
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const data = await dataAccess.fetchCalendarData();
-        setCalendarData(data);
-        setUsingFixtures(data.source === "fixtures");
-      } catch (error) {
-        console.error("Failed to load calendar data:", error);
-        setCalendarData({ ...calendarFixtures, loadingState: "error", errorMessage: "Failed to load data" });
-      }
-    };
-    loadData();
-  }, []);
-
-  const handleDekadSelect = (dekad: string | null) => {
-    setSelectedDekad(dekad);
-  };
-
-  return (
-    <section className="calendar-section section" id="calendar" aria-labelledby="calendar-heading">
-      <div className="container">
-        <div className="section-header">
-          <span className="label">Environmental Intelligence</span>
-          <div className="section-divider" />
-          <h2 id="calendar-heading" className="display-lg">
-            Seasonal Vulnerability &amp; Bare-Field Calendar
-          </h2>
-          <p className="body-lg">
-            Explore dekad-by-dekad environmental conditions across the agricultural season.{" "}
-            <InlineGlossary term="Dekad">dekads</InlineGlossary> (10-day periods) reveal how{" "}
-            <InlineGlossary term="Rainfall reliability">rainfall reliability</InlineGlossary>,{" "}
-            <InlineGlossary term="Soil moisture anomaly">soil moisture</InlineGlossary>,{" "}
-            <InlineGlossary term="NDVI">vegetation cover</InlineGlossary>,{" "}
-            <InlineGlossary term="Heat stress">heat stress</InlineGlossary>, and{" "}
-            <InlineGlossary term="Bare-field period">bare-field exposure</InlineGlossary>{" "}
-            evolve throughout the year.
-          </p>
-        </div>
-
-        <div className="data-source-badge">
-          {usingFixtures ? (
-            <span className="fixture-badge">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="7" cy="7" r="6" />
-                <path d="M7 4v6M4 7h6" />
-              </svg>
-              Offline Ashanti Pilot Bundle (Validated 30 m HLS + 30 m iSDAsoil + NASA POWER)
-            </span>
-          ) : (
-            <span className="live-badge">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                <circle cx="7" cy="7" r="7" />
-              </svg>
-              Live Supabase data (30 m HLS + 30 m iSDAsoil + NASA POWER + ERA5-Land)
-            </span>
-          )}
-        </div>
-
-        <SeasonalVulnerabilityCalendar
-          observations={calendarData.observations}
-          seasons={calendarData.seasons}
-          anomalies={calendarData.anomalies}
-          bareFieldPeriods={calendarData.bareFieldPeriods}
-          loadingState={calendarData.loadingState}
-          errorMessage={calendarData.errorMessage}
-          selectedDekad={selectedDekad}
-          onSelectDekad={handleDekadSelect}
-          farmAreaHa={calendarData.farmAreaHa}
-          farmLabel={calendarData.farmLabel}
-        />
-      </div>
-    </section>
-  );
-}
-
-/* ─── Interactive Map Explorer ──────────────────────────────────────── */
-function MapExplorerSection() {
-  const [mapData, setMapData] = useState<MapData>(mapFixtures);
-  const [enabledLayers, setEnabledLayers] = useState<("ndvi" | "soil-moisture" | "rainfall" | "srtm")[]>([...mapFixtures.enabledLayers]);
-  const [selectedTimeStep, setSelectedTimeStep] = useState(mapFixtures.selectedTimeStep);
-  const [viewport, setViewport] = useState({ center: mapFixtures.center, zoom: mapFixtures.zoom });
-  const [usingFixtures, setUsingFixtures] = useState(false);
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const data = await dataAccess.fetchMapData();
-        setMapData(data);
-        setUsingFixtures(data.source === "fixtures");
-      } catch (error) {
-        console.error("Failed to load map data:", error);
-        setMapData({ ...mapFixtures, loadingState: "error", errorMessage: "Failed to load map" });
-      }
-    };
-    loadData();
-  }, []);
-
-  const handleLayerToggle = (layerId: string, enabled?: boolean) => {
-    if (layerId !== "ndvi" && layerId !== "soil-moisture" && layerId !== "rainfall" && layerId !== "srtm") return;
-    const selectedLayer = layerId;
-    setEnabledLayers((prev) => {
-      const shouldEnable = enabled ?? !prev.includes(selectedLayer);
-      if (shouldEnable) return prev.includes(selectedLayer) ? prev : [...prev, selectedLayer];
-      return prev.filter((layer) => layer !== selectedLayer);
-    });
-  };
-
-  const handleTimeChange = (timeStep: typeof selectedTimeStep) => {
-    setSelectedTimeStep(timeStep);
-  };
-
-  const handleViewportChange = (newViewport: { center: [number, number]; zoom: number }) => {
-    setViewport(newViewport);
-  };
-
-  return (
-    <section className="map-section section" id="map" aria-labelledby="map-heading">
-      <div className="container">
-        <div className="section-header">
-          <span className="label">Environmental Intelligence</span>
-          <div className="section-divider" />
-          <h2 id="map-heading" className="display-lg">
-            Interactive Map Explorer
-          </h2>
-          <p className="body-lg">
-            Explore environmental conditions spatially across the pilot area. Toggle{" "}
-            <GlossaryTooltipTrigger term="NDVI">NDVI (30 m HLS)</GlossaryTooltipTrigger>,{" "}
-            <GlossaryTooltipTrigger term="Soil moisture anomaly">soil moisture</GlossaryTooltipTrigger>,{" "}
-            <GlossaryTooltipTrigger term="Rainfall reliability">rainfall</GlossaryTooltipTrigger>, and{" "}
-            <GlossaryTooltipTrigger term="Spatial resolution">terrain</GlossaryTooltipTrigger>{" "}
-            layers, and scrub through time to see how conditions change.
-          </p>
-        </div>
-
-        <div className="data-source-badge">
-          {usingFixtures ? (
-            <span className="fixture-badge">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="7" cy="7" r="6" />
-                <path d="M7 4v6M4 7h6" />
-              </svg>
-              Offline Ashanti Pilot Bundle (Validated 30 m HLS + 30 m iSDAsoil)
-            </span>
-          ) : (
-            <span className="live-badge">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                <circle cx="7" cy="7" r="7" />
-              </svg>
-              Live Supabase data
-            </span>
-          )}
-        </div>
-
-        <MapExplorer
-          center={viewport.center}
-          zoom={viewport.zoom}
-          layers={mapData.layers}
-          timeSteps={mapData.timeSteps}
-          loadingState={mapData.loadingState}
-          errorMessage={mapData.errorMessage}
-          farmBoundary={mapData.farmBoundary}
-          farmAreaHa={mapData.farmAreaHa}
-          onLayerToggle={handleLayerToggle}
-          onTimeChange={handleTimeChange}
-          onViewportChange={handleViewportChange}
-          enabledLayers={enabledLayers}
-          selectedTimeStep={selectedTimeStep}
-        />
-
-        <ScaleHonestyBanner
-          assessments={scaleHonestyFixtures(mapData.farmAreaHa || 2.0)}
-          farmAreaHa={mapData.farmAreaHa}
-          farmLabel={mapData.farmBoundary?.properties?.name as string}
-          selectedLayerId={enabledLayers[0]}
-          onLayerSelect={handleLayerToggle}
-        />
-      </div>
-    </section>
-  );
-}
-
-/* ─── Agricultural Glossary ─────────────────────────────────────────── */
-function GlossarySection() {
-  return (
-    <section className="glossary-section section" id="glossary" aria-labelledby="glossary-heading">
-      <div className="container">
-        <div className="section-header">
-          <span className="label">Reference</span>
-          <div className="section-divider" />
-          <h2 id="glossary-heading" className="display-lg">
-            Plain-Language Agricultural Glossary
-          </h2>
-          <p className="body-lg">
-            Technical terms used throughout this platform, explained in plain language
-            for farmers, extension officers, and decision-makers.
-          </p>
-        </div>
-
-        <Glossary />
-      </div>
-    </section>
-  );
-}
-
-/* ─── Page ──────────────────────────────────────────────────────────── */
-export default function LandingPage() {
+export default function HomePage() {
   const t = useTranslations("hero");
+  const { locale } = useAppShell();
 
-  const pillars = [
+  const quickPrompts =
+    locale === "tw"
+      ? [
+          "Nnɔbae bɛn na eye ma Ejura sɛ nsuo tɔ kyɛ a?",
+          "Mɛyɛ dɛn atew urea sika so wɔ m'afuw mu?",
+          "Fa cowpea ne mucuna toto ho wɔ ahohuru bere mu",
+        ]
+      : [
+          "Best maize rotation for Ejura if early rains are late?",
+          "How do I save urea fertilizer costs on 2 ha?",
+          "Compare cowpea vs mucuna under drought risk",
+        ];
+
+  const toolCards = [
     {
-      icon: <Satellite size={22} />,
-      title: "Earth Observation",
-      body: "30 m NASA HLS (L30/S30) NDVI, 30 m iSDAsoil v2, 90 m Copernicus DEM, 1 km MODIS LST, NASA POWER, and 9 km ERA5-Land.",
-      tags: ["HLS 30 m", "iSDAsoil 30 m", "Copernicus 90 m", "ERA5-Land 9 km"],
+      href: "/advisor",
+      badge: locale === "tw" ? "Bisa Mprempren" : "Start Here",
+      badgeTone: "bg-[#E6F8EE] text-[#006B35]",
+      icon: <MessageCircle size={20} className="text-[#009E4F]" aria-hidden="true" />,
+      title: locale === "tw" ? "Okuafoɔ Afuw Afotuo" : "AI Crop Advisor Chat",
+      body:
+        locale === "tw"
+          ? "Bisa wo mpɔtam, asase kɛseɛ, anaa nsuo haw wɔ Borɔfo anaa Twi mu. Nya mmuaeɛ ntɛm ara."
+          : "Ask about crops, drought risk, or urea savings in English or Ashanti Twi — grounded in live seasonal simulation.",
+      cta: locale === "tw" ? "Bue Afotuo" : "Ask Advisor",
     },
     {
-      icon: <Brain size={22} />,
-      title: "Decision Under Uncertainty",
-      body: "2,000 Monte Carlo weight perturbations, climate stress-testing, and Minimax Regret identify robust rotations.",
-      tags: ["2,000 Monte Carlo", "Minimax Regret", "Climate Analogs"],
+      href: "/workspace?tab=compare",
+      badge: locale === "tw" ? "Ntotoho & Asase Mfonini" : "Farm Studio",
+      badgeTone: "bg-[#FFF9D6] text-[#7A6200]",
+      icon: <Compass size={20} className="text-[#009E4F]" aria-hidden="true" />,
+      title: locale === "tw" ? "Nnɔbae Nhyehyɛe & Mfonini" : "Planting Plans & Satellite Map",
+      body:
+        locale === "tw"
+          ? "Hwɛ 10-day calendar, Ashanti mfonini, ewiem nsɔhwɛ, ne Kɛseɛ Mu Nokwaredie."
+          : "Explore 2,000 Monte Carlo rotation rankings, 36-dekad rainfall strip, 50×50 km map, and pixel scale checks.",
+      cta: locale === "tw" ? "Bue Adwumayɛbea" : "Open Farm Studio",
     },
     {
-      icon: <Leaf size={22} />,
-      title: "Honest Evidence Passports",
-      body: "Every score links directly to datasets used, pixel scale limits, information gaps, and local review checks.",
-      tags: ["Scale Honesty", "Evidence Tiers", "Local Gaps"],
+      href: "/sms-ussd",
+      badge: "2G Feature Phone",
+      badgeTone: "bg-[#E9EDF3] text-[#171717]",
+      icon: <Smartphone size={20} className="text-[#009E4F]" aria-hidden="true" />,
+      title: "*920*44# USSD & SMS Alerts",
+      body:
+        locale === "tw"
+          ? "Sɔ feature phone *920*44# ne Twi + Borɔfo SMS tiawa (<320 characters) hwɛ."
+          : "Test low-bandwidth Africa's Talking USSD menus and compact bilingual SMS/WhatsApp dispatches.",
+      cta: locale === "tw" ? "Sɔ USSD Hwɛ" : "Launch 2G Dialer",
     },
     {
-      icon: <Compass size={22} />,
-      title: "2G Reach & Officer Governance",
-      body: "English & Ashanti Twi interface, *920*44# USSD/SMS export, offline PWA caching, and officer-gated M8 calibration.",
-      tags: ["EN & Twi", "*920*44# USSD", "RLS Officer Gate"],
+      href: "/officer",
+      badge: "MoFA / CSIR-CRI",
+      badgeTone: "bg-[#E9EDF3] text-[#171717]",
+      icon: <ShieldCheck size={20} className="text-[#009E4F]" aria-hidden="true" />,
+      title: locale === "tw" ? "Kuayɛ Panin Pon" : "Extension Officer Portal",
+      body:
+        locale === "tw"
+          ? "Kyerɛw akuafoɔ gyinaeɛ na hwɛ afuw mu nsunsuansoɔ ansa na M8 model asesa."
+          : "Log plot decisions, grade seasonal farmer outcomes under Postgres RLS, and trigger verification SMS.",
+      cta: locale === "tw" ? "Kɔ Panin Pon Mu" : "Open Officer Portal",
+    },
+  ];
+
+  const stats = [
+    {
+      value: "30 m",
+      label: "NASA HLS & iSDAsoil",
+      detail: "Field-level vegetation cover & soil organic carbon",
+    },
+    {
+      value: "36",
+      label: "10-Day Dekad Windows",
+      detail: "Tracks dry Harmattan transitions & bare soil exposure",
+    },
+    {
+      value: "2,000",
+      label: "Monte Carlo Simulations",
+      detail: "Minimax regret protects yield under shifting rains",
+    },
+    {
+      value: "*920*44#",
+      label: "2G USSD & Offline PWA",
+      detail: "Works without smartphones or constant data connection",
+    },
+  ];
+
+  const steps = [
+    {
+      num: "01",
+      icon: <Sprout size={20} aria-hidden="true" />,
+      title: "Share Plot & Goals",
+      body: "Pick your Ashanti corridor zone, hectares, and priority — saving water, cutting urea cost, protecting soil, or steady income.",
+      tags: ["EN & Twi", "0.5–25 ha"],
+    },
+    {
+      num: "02",
+      icon: <CalendarDays size={20} aria-hidden="true" />,
+      title: "Stress-Test Seasons",
+      body: "Inspect how Maize–Cowpea, Mucuna, or Groundnut rotations hold up against late rains, heatwaves, or intense squalls.",
+      tags: ["Minimax Regret", "36 Dekads"],
+    },
+    {
+      num: "03",
+      icon: <BookOpen size={20} aria-hidden="true" />,
+      title: "Verify Honest Evidence",
+      body: "Every recommendation discloses 9 km SMAP limits vs 30 m field pixels, information gaps, and MoFA officer review steps.",
+      tags: ["Evidence Passports", "Scale Honesty"],
     },
   ];
 
   return (
     <>
       <AppNav />
-      <main>
-        <section className="hero" aria-labelledby="hero-heading">
+      <main className="bg-[#F3F5F8] text-[#171717]">
+        {/* Hero */}
+        <section className="relative overflow-hidden border-b border-[#E5E9F0] pt-10 pb-14 sm:pt-14 sm:pb-20">
           <div className="hero-bg" aria-hidden="true" />
-          <div className="hero-grid" aria-hidden="true" />
+          <div className="container relative z-10">
+            <div className="grid items-center gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#009E4F]/25 bg-[#E6F8EE] px-3.5 py-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#009E4F]" aria-hidden="true" />
+                  <span className="text-[11px] font-bold tracking-[0.08em] text-[#006B35] uppercase">
+                    {t("eyebrow")}
+                  </span>
+                </div>
 
-          <div className="hero-content">
-            <div className="hero-eyebrow">
-              <span className="hero-eyebrow-dot" aria-hidden="true" />
-              <span className="label" style={{ fontSize: "0.72rem" }}>
-                {t("eyebrow")}
-              </span>
-            </div>
+                <h1 className="display-xl mt-5 text-[#171717]">
+                  {t("titleLead")}{" "}
+                  <span className="text-[#009E4F]">{t("titleEmphasis")}</span>
+                </h1>
 
-            <h1 id="hero-heading" className="display-xl hero-headline">
-              {t("titleLead")} <em>{t("titleEmphasis")}</em>
-            </h1>
+                <p className="body-lg mt-4 max-w-xl text-[#52525B]">{t("subtitle")}</p>
 
-            <p className="body-lg" style={{ maxWidth: "610px", marginInline: "auto" }}>
-              {t("subtitle")}
-            </p>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <Link href="/advisor" className="btn btn-primary btn-lg">
+                    <MessageCircle size={18} aria-hidden="true" />
+                    <span>{t("ctaPrimary")}</span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                  <Link href="/workspace" className="btn btn-secondary btn-lg">
+                    <Compass size={18} aria-hidden="true" />
+                    <span>{t("ctaSecondary")}</span>
+                  </Link>
+                </div>
 
-            <div className="hero-ctas">
-              <Link href="/workspace" className="btn btn-primary btn-lg">
-                <span>{t("ctaPrimary")}</span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link href="/sms-ussd" className="btn btn-secondary btn-lg">
-                <Smartphone size={17} aria-hidden="true" />
-                <span>{t("ctaSecondary")}</span>
-              </Link>
-              <Link href="/officer" className="btn btn-secondary btn-lg">
-                <ShieldCheck size={17} aria-hidden="true" />
-                <span>{t("ctaOfficer")}</span>
-              </Link>
-            </div>
-          </div>
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#52525B]">
+                  <Link
+                    href="/sms-ussd"
+                    className="inline-flex items-center gap-1.5 hover:text-[#009E4F]"
+                  >
+                    <Smartphone size={14} className="text-[#009E4F]" aria-hidden="true" />
+                    <span>{t("ctaUssd")}</span>
+                  </Link>
+                  <Link
+                    href="/officer"
+                    className="inline-flex items-center gap-1.5 hover:text-[#009E4F]"
+                  >
+                    <ShieldCheck size={14} className="text-[#009E4F]" aria-hidden="true" />
+                    <span>{t("ctaOfficer")}</span>
+                  </Link>
+                </div>
+              </div>
 
-          <div className="hero-imagery">
-            <div className="hero-image-frame">
-              <div className="hero-satellite-art">
-                <FarmlandArt />
+              {/* Farmer Advisor Live Preview Card */}
+              <div className="lg:col-span-5">
+                <div className="rounded-[26px] border border-[#E5E9F0] bg-white p-5 shadow-[0_12px_32px_rgba(23,23,23,0.07)]">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F8EE] px-3 py-1 text-[11px] font-bold text-[#006B35]">
+                      <CheckCircle2 size={13} aria-hidden="true" />
+                      Ejura–Kumasi · Lowest-Regret Pick
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-[#71717A]">
+                      2.0 ha
+                    </span>
+                  </div>
+
+                  <div className="h-36 overflow-hidden rounded-2xl border border-[#E5E9F0]">
+                    <FarmlandSatellitePreview />
+                  </div>
+
+                  <div className="mt-4 rounded-2xl bg-[#F3F5F8] p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#171717]">
+                          Strategy A: Maize → Cowpea Relay
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#52525B]">
+                          Cuts bare Harmattan soil by 32 days &amp; fixes nitrogen
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#009E4F] px-2.5 py-1 text-[11px] font-bold text-white">
+                        68% Fit
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#006B35]">
+                        <Leaf size={12} aria-hidden="true" />
+                        −2 urea bags/ha
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#7A6200]">
+                        <Droplets size={12} aria-hidden="true" />
+                        Dry −20% resilient
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <p className="text-[11px] font-bold tracking-[0.06em] text-[#71717A] uppercase">
+                      Ask the Advisor directly
+                    </p>
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      {quickPrompts.map((prompt) => (
+                        <Link
+                          key={prompt}
+                          href={`/advisor?q=${encodeURIComponent(prompt)}`}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E9F0] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition hover:border-[#009E4F] hover:bg-[#E6F8EE]/60"
+                        >
+                          <span className="truncate">{prompt}</span>
+                          <ArrowRight size={13} className="shrink-0 text-[#009E4F]" aria-hidden="true" />
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+        </section>
 
-          <div className="hero-scroll-hint" aria-hidden="true">
-            <div className="scroll-line" />
-            <span>{t("scroll")}</span>
+        {/* Choose Your Workflow */}
+        <section className="py-12 sm:py-16" aria-labelledby="tools-heading">
+          <div className="container">
+            <div className="mb-7 max-w-2xl">
+              <span className="label text-[#009E4F]">ScalarField Platform</span>
+              <h2 id="tools-heading" className="display-md mt-1 text-[#171717]">
+                One simple advisor for farmers, one complete studio for officers.
+              </h2>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {toolCards.map((card) => (
+                <Link
+                  key={card.href}
+                  href={card.href}
+                  className="group flex flex-col justify-between rounded-[26px] border border-[#E5E9F0] bg-white p-5 shadow-[0_6px_18px_rgba(23,23,23,0.04)] transition hover:-translate-y-0.5 hover:border-[#009E4F]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F3F5F8] group-hover:bg-[#E6F8EE]">
+                        {card.icon}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${card.badgeTone}`}>
+                        {card.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-base font-bold text-[#171717]">{card.title}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#52525B]">{card.body}</p>
+                  </div>
+
+                  <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#009E4F]">
+                    <span>{card.cta}</span>
+                    <ArrowRight size={14} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
-        <Challenge />
-
-        <section className="approach section" id="approach" aria-labelledby="approach-heading">
+        {/* Earth Observations Dark Feature Band */}
+        <section className="bg-[#171717] py-14 text-white sm:py-18" aria-labelledby="challenge-heading">
           <div className="container">
-            <div className="approach-header">
-              <span className="label">{t("aboutLabel")}</span>
-              <div className="section-divider" style={{ marginInline: "auto" }} />
-              <h2 id="approach-heading" className="display-lg approach-heading">
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.1em] text-[#00D66B] uppercase">
+                  <Satellite size={14} aria-hidden="true" />
+                  NASA Earth Observations
+                </span>
+                <h2 id="challenge-heading" className="display-lg mt-2 text-white">
+                  Honest scale from orbit to 2-hectare plots.
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#D4D4D8]">
+                  Shifting onset rains and dry Harmattan spells hit smallholder fields first. ScalarField combines 30 m Landsat/Sentinel vegetation cover and soil carbon with 9 km moisture trends — without pretending a 9 km box sees inside a single plot.
+                </p>
+                <div className="mt-6">
+                  <Link
+                    href="/workspace?tab=glossary"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#009E4F] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#00D66B] hover:text-[#171717]"
+                  >
+                    <span>Inspect Scale Honesty &amp; Passports</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:col-span-7">
+                {stats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-[22px] border border-white/10 bg-white/5 p-5"
+                  >
+                    <p className="font-display text-2xl font-bold text-[#F9D601]">{stat.value}</p>
+                    <p className="mt-1 text-sm font-bold text-white">{stat.label}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">{stat.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works (3 Pillars) */}
+        <section className="py-12 sm:py-16" aria-labelledby="approach-heading">
+          <div className="container">
+            <div className="mb-8 max-w-2xl">
+              <span className="label text-[#009E4F]">{t("aboutLabel")}</span>
+              <h2 id="approach-heading" className="display-md mt-1 text-[#171717]">
                 {t("aboutTitle")}
               </h2>
-              <p className="body-lg">{t("aboutSubtitle")}</p>
+              <p className="mt-1.5 text-sm text-[#52525B]">{t("aboutSubtitle")}</p>
             </div>
 
-            <div className="pillars">
-              {pillars.map((pillar, i) => (
+            <div className="grid gap-4 md:grid-cols-3">
+              {steps.map((step) => (
                 <article
-                  key={pillar.title}
-                  className="pillar"
-                  aria-labelledby={`pillar-title-${i}`}
+                  key={step.num}
+                  className="rounded-[26px] border border-[#E5E9F0] bg-white p-6 shadow-[0_6px_18px_rgba(23,23,23,0.04)]"
                 >
-                  <span className="pillar-number" aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="pillar-icon" aria-hidden="true">
-                    {pillar.icon}
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E6F8EE] text-[#009E4F]">
+                      {step.icon}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[#71717A]">{step.num}</span>
                   </div>
-                  <h3 id={`pillar-title-${i}`} className="pillar-title">
-                    {pillar.title}
-                  </h3>
-                  <p className="pillar-body">{pillar.body}</p>
-                  <div className="pillar-tags">
-                    {pillar.tags.map((tag) => (
-                      <span key={tag} className="tag">
+                  <h3 className="mt-4 text-base font-bold text-[#171717]">{step.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#52525B]">{step.body}</p>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {step.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full bg-[#F3F5F8] px-2.5 py-1 text-[11px] font-semibold text-[#52525B]"
+                      >
                         {tag}
                       </span>
                     ))}
@@ -471,34 +444,30 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
-
-        <StrategyComparisonSection />
-        <VulnerabilityCalendarSection />
-        <MapExplorerSection />
-        <GlossarySection />
       </main>
 
-      <footer className="border-t border-[#E2E4E9] bg-[#171717] py-12 text-[#EFEFEF]">
+      <footer className="border-t border-[#27272A] bg-[#171717] py-10 text-[#E4E4E7]">
         <div className="container flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <p className="font-display text-lg font-bold text-white">
+          <div className="space-y-1">
+            <p className="font-display text-base font-bold text-white">
               ScalarField · Field Shift
             </p>
-            <p className="max-w-md text-xs text-[#B4B6BE]">
-              Evidence-graded crop-rotation decision support for Ashanti, Ghana,
-              powered by global NASA Earth observations and local MoFA/CSIR-CRI
-              expertise.
+            <p className="max-w-md text-xs text-[#A1A1AA]">
+              Evidence-graded crop-rotation decision support for Ashanti, Ghana — powered by NASA Earth observations and local MoFA/CSIR-CRI validation.
             </p>
           </div>
           <nav aria-label="Footer navigation" className="flex flex-wrap gap-4 text-xs font-semibold">
-            <Link href="/workspace" className="text-[#EFEFEF] hover:text-[#F9D601]">
-              Decision Studio
+            <Link href="/advisor" className="text-[#E4E4E7] hover:text-[#00D66B]">
+              Crop Advisor
             </Link>
-            <Link href="/officer" className="text-[#EFEFEF] hover:text-[#F9D601]">
-              Officer Portal
+            <Link href="/workspace" className="text-[#E4E4E7] hover:text-[#00D66B]">
+              Farm Studio
             </Link>
-            <Link href="/sms-ussd" className="text-[#EFEFEF] hover:text-[#F9D601]">
+            <Link href="/sms-ussd" className="text-[#E4E4E7] hover:text-[#00D66B]">
               SMS / USSD
+            </Link>
+            <Link href="/officer" className="text-[#E4E4E7] hover:text-[#00D66B]">
+              Officer Portal
             </Link>
             <Link href="/login" className="text-[#F9D601] hover:underline">
               PIN Sign In

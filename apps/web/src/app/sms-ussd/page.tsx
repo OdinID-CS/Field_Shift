@@ -242,10 +242,12 @@ export default function SmsUssdMockPage() {
       <AppNav />
       <main className="sf-page-main">
         <div className="container sf-page-stack">
-          <header className="sf-page-header">
+          <header className="sf-page-header rounded-[26px] border border-[#E5E9F0] bg-white p-5 shadow-[0_6px_18px_rgba(23,23,23,0.04)] sm:p-6">
             <div>
-              <span className="label">{t("label")}</span>
-              <h1 className="display-md sf-page-title">{t("title")}</h1>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F8EE] px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-[#006B35] uppercase">
+                {t("label")}
+              </span>
+              <h1 className="display-md sf-page-title mt-1.5">{t("title")}</h1>
               <p className="sf-page-subtitle">{t("subtitle")}</p>
             </div>
             <div className="sf-chip-row">
@@ -337,7 +339,7 @@ export default function SmsUssdMockPage() {
                     Dispatches via <code>POST /api/messaging/dispatch</code> to Africa&apos;s Talking SMS &amp; Meta WhatsApp Business Cloud API.
                   </p>
                 </div>
-                <Smartphone size={20} className="text-[#275d38]" aria-hidden="true" />
+                <Smartphone size={20} className="text-[#009E4F]" aria-hidden="true" />
               </div>
 
               <div className="sf-form-stack">
@@ -456,7 +458,7 @@ export default function SmsUssdMockPage() {
                     </button>
                   </div>
                   {dispatchLog && (
-                    <p role="status" aria-live="polite" className="text-xs font-semibold text-[#16512c]">
+                    <p role="status" aria-live="polite" className="text-xs font-semibold text-[#006B35]">
                       {dispatchLog}
                     </p>
                   )}
@@ -494,7 +496,7 @@ export default function SmsUssdMockPage() {
                     <h3 className="sf-subpanel-title">Dispatched Messages</h3>
                     {sentSmsList.map((msg, idx) => (
                       <div key={idx} className="sf-inbox-msg">
-                        <span className="text-[11px] font-mono text-[#4a5e50]">
+                        <span className="text-[11px] font-mono text-[#52525B]">
                           To: {phoneInput} · Dispatched
                         </span>
                         <p>{msg}</p>

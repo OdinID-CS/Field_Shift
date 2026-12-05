@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlannerIcon } from '@/components/icons';
 import { ScaleFootprintDiagram } from '@/components/scale-footprint-diagram';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Heading, Label } from '@/components/ui';
+import { Heading, Label } from '@/components/ui';
 import {
   DEFAULT_FARM_AREA_HA,
   evaluateMobileScaleHonesty,
@@ -80,7 +80,7 @@ export default function ScaleHonestyScreen() {
         </Pressable>
 
         <View style={styles.topBarTitleCol}>
-          <Label>SPATIAL RESOLUTION AUDIT · {selectedCell.cellId}</Label>
+          <Label>{selectedCell.cellId}</Label>
           <Heading title="Scale Honesty" />
         </View>
 
@@ -271,16 +271,7 @@ export default function ScaleHonestyScreen() {
 
         {/* Full 7-Dataset Sensor Audit */}
         <View style={styles.sectionHeader}>
-          <Heading title="Sensor Resolution Breakdown" />
-          <View
-            style={[
-              styles.countBadge,
-              { backgroundColor: theme.surfaceSubtle },
-            ]}>
-            <ThemedText type="code" themeColor="secondary">
-              {scaleAssessment.length} DATASETS
-            </ThemedText>
-          </View>
+          <Heading title="Sensor Resolution" />
         </View>
 
         <View
@@ -368,8 +359,6 @@ export default function ScaleHonestyScreen() {
             );
           })}
         </View>
-
-        <Button title="Back to Field Pulse" onPress={handleBack} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -390,10 +379,10 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[3],
   },
   iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -404,8 +393,8 @@ const styles = StyleSheet.create({
   resetPill: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
   },
   resetPillText: {
     fontFamily: roofiTypography.fontFamily.body,
@@ -423,8 +412,8 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
-    padding: roofiSpacing[4],
+    borderCurve: 'continuous',
+    padding: roofiSpacing[5],
     gap: roofiSpacing[3],
   },
   parcelTopRow: {
@@ -464,8 +453,8 @@ const styles = StyleSheet.create({
   stepperBtn: {
     width: 40,
     height: 40,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -475,20 +464,19 @@ const styles = StyleSheet.create({
   presetChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
   presetChipText: {
-    fontFamily: roofiTypography.fontFamily.body,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: 12,
-    fontWeight: '500',
   },
   metricsStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: roofiRadii.lg,
-    borderWidth: 1,
-    paddingVertical: 10,
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    paddingVertical: 12,
     paddingHorizontal: 8,
   },
   metricCell: {
