@@ -149,11 +149,13 @@ export function TopBarHeader({
   subtitle,
   leftAction,
   rightActions = [],
+  rightSlot,
 }: {
   title: string;
   subtitle?: string;
   leftAction?: HeaderAction;
   rightActions?: HeaderAction[];
+  rightSlot?: ReactNode;
 }) {
   const theme = useTheme();
 
@@ -205,8 +207,11 @@ export function TopBarHeader({
         </View>
       </View>
 
-      {rightActions.length > 0 && (
-        <View style={styles.headerRightActions}>
+      {rightSlot ? (
+        <View style={styles.headerRightActions}>{rightSlot}</View>
+      ) : (
+        rightActions.length > 0 && (
+          <View style={styles.headerRightActions}>
           {rightActions.map((action) => {
             const isPrimary = action.variant === 'primary';
             return (
@@ -258,7 +263,8 @@ export function TopBarHeader({
               </Pressable>
             );
           })}
-        </View>
+          </View>
+        )
       )}
     </View>
   );
