@@ -1,9 +1,10 @@
 {
   "nav": {
     "overview": "Mfiaseɛ",
+    "advisor": "Afuw Afotuo",
     "workspace": "Adwumayɛbea",
     "officer": "Kuayɛ Panin",
-    "smsUssd": "SMS / USSD Demo",
+    "smsUssd": "SMS / USSD",
     "openStudio": "Bue Adwumayɛbea",
     "syncOnline": "Intanɛt Wɔ Hɔ",
     "syncOffline": "Asie (Offline)",
@@ -15,8 +16,9 @@
     "titleLead": "Kuayɛ,",
     "titleEmphasis": "Asase Mu Nyansa.",
     "subtitle": "ScalarField dan NASA satellite nsɛm ne kuayɛ nyansa kɔ Ashanti afuw mu nsakrae a ɛda adi pefee — wɔ intanɛt so anaa offline.",
-    "ctaPrimary": "Bue Adwumayɛbea",
-    "ctaSecondary": "Sɔ *920*44# SMS/USSD Hwɛ",
+    "ctaPrimary": "Bisa Afuw Afotuo",
+    "ctaSecondary": "Bue Adwumayɛbea",
+    "ctaUssd": "Sɔ *920*44# SMS/USSD Hwɛ",
     "ctaOfficer": "Kuayɛ Panin Pon",
     "scroll": "Kɔ fam",
     "aboutLabel": "Yɛn Kwan",
@@ -139,5 +141,23 @@
     "copySms": "Fa SMS Nsɛm",
     "copied": "Wafa SMS nsɛm awie",
     "generateTitle": "Siesie Afotuo Nsɛm"
+  },
+  "advisor": {
+    "badge": "Okuafoɔ Afotuo · Borɔfo ne Asante Twi",
+    "title": "Bisa nnɔbae, nsuo, anaa asase ho asɛm.",
+    "subtitle": "Kyerɛ wo mpɔtam, w'afuw kɛseɛ, anaa ewiem haw. Mmuaeɛ biara gyina NASA satellite nsɛm ne nsɔhwɛ 2,000 so.",
+    "contextTitle": "Afuw Ho Nsɛm",
+    "cellLabel": "Ashanti Mpɔtam",
+    "areaLabel": "Afuw Kɛseɛ (ha)",
+    "stressLabel": "Ewiem Tebea",
+    "inputPlaceholder": "Bisa sɛ: Nnɔbae bɛn na eye ma Ejura sɛ nsuo tɔ kyɛ a, anaa sɛnea mɛkora urea...",
+    "send": "Bisa Afotuo",
+    "sending": "Ɛrehwehwɛ...",
+    "openInStudio": "Hwɛ wɔ Adwumayɛbea",
+    "openInSms": "Kɔ 2G SMS mu",
+    "topPickLabel": "Nnɔbae Nsakrae Paara",
+    "lowestRegretLabel": "Ewiem Ahobammɔ Paara",
+    "ureaLabel": "Urea a Wɔkora",
+    "disclaimer": "Afotuo yi gyina Ashanti pilot nsɛm ne akontaabu so. Kɔhu w'apɔtam Kuayɛ Panin na ɔnhwɛ nsuo kwan ne aba pa."
   }
 }
