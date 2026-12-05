@@ -228,12 +228,12 @@ export default function PlantingGuideScreen() {
               ? colors.electricYellow.surface
               : isPlantingRain
                 ? colors.electricGreen.surface
-                : colors.electricBlue.surface;
+                : colors.neutral.surface;
             const badgeText = month.bareFieldRisk
               ? colors.electricYellow.ink
               : isPlantingRain
                 ? colors.electricGreen.ink
-                : colors.electricBlue.ink;
+                : colors.neutral.ink;
             const statusLabel = month.bareFieldRisk
               ? 'Dry · Mulch'
               : isPlantingRain
