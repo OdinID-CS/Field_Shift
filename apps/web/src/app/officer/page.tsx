@@ -93,12 +93,12 @@ export default function OfficerPortalPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const localSession = loadWebSession();
-    if (localSession) {
-      setRole(localSession.role);
-    }
     void Promise.all([listDecisionLogs(), listOutcomeReports()]).then(([d, o]) => {
       if (!cancelled) {
+        const localSession = loadWebSession();
+        if (localSession) {
+          setRole(localSession.role);
+        }
         setDecisions(d);
         setOutcomes(o);
         setM8Summary(computeM8CalibrationPreview(o));
@@ -325,10 +325,12 @@ export default function OfficerPortalPage() {
       <AppNav />
       <main className="sf-page-main">
         <div className="container sf-page-stack">
-          <header className="sf-page-header">
+          <header className="sf-page-header rounded-[26px] border border-[#E5E9F0] bg-white p-5 shadow-[0_6px_18px_rgba(23,23,23,0.04)] sm:p-6">
             <div>
-              <span className="label">{t("label")}</span>
-              <h1 className="display-md sf-page-title">{t("title")}</h1>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F8EE] px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-[#006B35] uppercase">
+                {t("label")}
+              </span>
+              <h1 className="display-md sf-page-title mt-1.5">{t("title")}</h1>
               <p className="sf-page-subtitle">{t("subtitle")}</p>
             </div>
           </header>
@@ -448,7 +450,7 @@ export default function OfficerPortalPage() {
                   <button type="submit" className="btn btn-secondary btn-sm">
                     Verify Officer JWT
                   </button>
-                  {authMessage && <p className="text-xs text-[#275d38] mt-1">{authMessage}</p>}
+                  {authMessage && <p className="mt-1 text-xs font-semibold text-[#006B35]">{authMessage}</p>}
                 </fieldset>
               </form>
             </div>
@@ -468,7 +470,7 @@ export default function OfficerPortalPage() {
                     {m8Summary.ignoredUnverifiedReports} unverified/confounded ignored) update strategy posteriors.
                   </p>
                 </div>
-                <Sparkles size={20} className="text-[#275d38]" aria-hidden="true" />
+                <Sparkles size={20} className="text-[#009E4F]" aria-hidden="true" />
               </div>
               <div className="sf-scale-grid">
                 {m8Summary.strategies.map((item) => (
@@ -743,16 +745,16 @@ export default function OfficerPortalPage() {
                   {decisions.map((dec) => (
                     <article key={dec.decision_id} className="sf-queue-item">
                       <div className="sf-queue-head">
-                        <span className="font-semibold text-[#0e1a12]">
+                        <span className="font-semibold text-[#171717]">
                           {dec.cell_id} · {dec.selected_strategy_code}
                         </span>
                         <span className="sf-chip">{dec.logged_by_role.replace("_", " ")}</span>
                       </div>
-                      <p className="text-sm text-[#4a5e50] mt-1">
+                      <p className="text-sm text-[#52525B] mt-1">
                         {dec.session_label || "Plot session"} · {dec.existing_rotation} ({dec.farm_area_ha ?? 2} ha)
                       </p>
                       {dec.reasoning_notes && (
-                        <p className="text-xs text-[#4a5e50] mt-1">{dec.reasoning_notes}</p>
+                        <p className="text-xs text-[#52525B] mt-1">{dec.reasoning_notes}</p>
                       )}
                     </article>
                   ))}
@@ -785,7 +787,7 @@ function OutcomeGradeCard({
   return (
     <article className="sf-queue-item">
       <div className="sf-queue-head">
-        <span className="font-semibold text-[#0e1a12]">
+        <span className="font-semibold text-[#171717]">
           {item.cell_id} · {item.season_year} {item.season_name}
         </span>
         <span
@@ -796,8 +798,8 @@ function OutcomeGradeCard({
           {item.evidence_grade.replace("_", " ")}
         </span>
       </div>
-      <p className="text-sm text-[#0e1a12] mt-1">{item.outcome_summary}</p>
-      <p className="text-xs text-[#4a5e50] mt-1">
+      <p className="text-sm text-[#171717] mt-1">{item.outcome_summary}</p>
+      <p className="text-xs text-[#52525B] mt-1">
         Cover: {item.soil_cover_observed || "—"} · Stress: {item.water_stress_observed || "—"}
       </p>
 
