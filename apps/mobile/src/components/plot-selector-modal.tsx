@@ -18,7 +18,6 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { useAuth } from '@/hooks/use-auth';
 import { usePilotState } from '@/hooks/use-pilot-state';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
@@ -75,16 +74,13 @@ export function PlotSelectorModal({
 }) {
   const { colors, scheme } = useTheme();
   const isDark = scheme === 'dark';
-  const { session } = useAuth();
-  const isOfficer =
-    session?.role === 'extension_officer' || session?.role === 'agronomist';
-
   const {
     cells,
     selectedCell,
     selectCell,
     farmAreaHa,
     setFarmAreaHa,
+    officerMode,
   } = usePilotState();
 
   const handleSelectCell = (cellId: string) => {
@@ -296,7 +292,7 @@ export function PlotSelectorModal({
               </View>
             </View>
 
-            {isOfficer ? (
+            {officerMode ? (
               <AshantiMapPreview
                 cells={cells}
                 selectedCellId={selectedCell.cellId}

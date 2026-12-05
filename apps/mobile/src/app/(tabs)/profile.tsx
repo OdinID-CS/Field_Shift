@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TopBarHeader } from '@/components/design-system';
@@ -10,6 +10,7 @@ import { Collapsible } from '@/components/ui/collapsible';
 import { GLOSSARY_ITEMS } from '@/constants/pilot-data';
 import {
   BottomTabInset,
+  brandPalette,
   CardShadow,
   MaxContentWidth,
   roofiRadii,
@@ -31,7 +32,7 @@ export default function ProfileScreen() {
   const { colors, scheme } = useTheme();
   const isDark = scheme === 'dark';
   const { session, signOut } = useAuth();
-  const isOfficer =
+  const canUseOfficerTools =
     session?.role === 'extension_officer' || session?.role === 'agronomist';
 
   const {
@@ -39,6 +40,8 @@ export default function ProfileScreen() {
     queuedLogsCount,
     isConnected,
     isSyncing,
+    officerMode,
+    setOfficerMode,
   } = usePilotState();
 
   const roleLabel = session
@@ -119,7 +122,7 @@ export default function ProfileScreen() {
                   ? 'Syncing...'
                   : lastSyncedAt
                     ? `Last synced: ${lastSyncedAt}`
-                    : 'Tap the sync button below to update'}
+                    : 'Tap the yellow sync button below to update'}
               </ThemedText>
             </View>
             <View
@@ -154,104 +157,169 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Officer Tools (Officers & Agronomists only) */}
-        {isOfficer ? (
-          <View style={styles.sectionBlock}>
-            <Text style={[styles.sectionHeading, { color: colors.secondary }]}>
-              EXTENSION OFFICER TOOLS
-            </Text>
-            <View style={styles.officerList}>
-              <PressableScale
-                accessibilityRole="button"
-                pressedScale={0.98}
-                onPress={() => router.push('/scale-honesty')}
-                style={[
-                  styles.linkCard,
-                  !isDark && CardShadow,
-                  { backgroundColor: colors.surface },
-                ]}>
-                <View
-                  style={[
-                    styles.linkIconBox,
-                    { backgroundColor: colors.electricBlue.surface },
-                  ]}>
-                  <PlannerIcon
-                    name="map"
-                    size={18}
-                    color={colors.electricBlue.ink}
-                  />
-                </View>
-                <View style={styles.flexOne}>
-                  <Text style={[styles.linkTitle, { color: colors.foreground }]}>
-                    Scale Honesty Audit
-                  </Text>
-                  <ThemedText type="small" themeColor="mutedText">
-                    Parcel size vs. satellite footprints
-                  </ThemedText>
-                </View>
-                <PlannerIcon
-                  name="chevron"
-                  size={16}
-                  color={colors.textMuted}
-                />
-              </PressableScale>
-
-              <PressableScale
-                accessibilityRole="button"
-                pressedScale={0.98}
-                onPress={() => router.push('/passport')}
-                style={[
-                  styles.linkCard,
-                  !isDark && CardShadow,
-                  { backgroundColor: colors.surface },
-                ]}>
-                <View
-                  style={[
-                    styles.linkIconBox,
-                    { backgroundColor: colors.electricGreen.surface },
-                  ]}>
-                  <PlannerIcon
-                    name="document"
-                    size={18}
-                    color={colors.electricGreen.ink}
-                  />
-                </View>
-                <View style={styles.flexOne}>
-                  <Text style={[styles.linkTitle, { color: colors.foreground }]}>
-                    Evidence Passports
-                  </Text>
-                  <ThemedText type="small" themeColor="mutedText">
-                    Data provenance &amp; field reviews
-                  </ThemedText>
-                </View>
-                <PlannerIcon
-                  name="chevron"
-                  size={16}
-                  color={colors.textMuted}
-                />
-              </PressableScale>
+        {/* Officer Tools Toggle (hidden from Farmers) */}
+        {canUseOfficerTools ? (
+          <View
+            style={[
+              styles.card,
+              !isDark && CardShadow,
+              { backgroundColor: colors.surface },
+            ]}>
+            <View style={styles.rowBetween}>
+              <View style={styles.flexOne}>
+                <Text
+                  style={[styles.sectionTitle, { color: colors.foreground }]}>
+                  Officer &amp; Science Tools
+                </Text>
+                <ThemedText type="small" themeColor="mutedText">
+                  Charts, MCDA weights, Scale Honesty &amp; Passports
+                </ThemedText>
+              </View>
+              <Switch
+                value={officerMode}
+                onValueChange={setOfficerMode}
+                trackColor={{
+                  false: colors.surfaceSubtle,
+                  true: brandPalette.electricBlue,
+                }}
+                thumbColor="#FFFFFF"
+              />
             </View>
+
+            {officerMode ? (
+              <View style={styles.officerExpanded}>
+                <View style={styles.officerList}>
+                  <PressableScale
+                    accessibilityRole="button"
+                    pressedScale={0.98}
+                    onPress={() => router.push('/compare')}
+                    style={[
+                      styles.linkRow,
+                      { backgroundColor: colors.surfaceSubtle },
+                    ]}>
+                    <PlannerIcon
+                      name="compare"
+                      size={17}
+                      color={colors.electricBlue.ink}
+                    />
+                    <Text
+                      style={[
+                        styles.linkTitle,
+                        styles.flexOne,
+                        { color: colors.foreground },
+                      ]}>
+                      Strategy Matrix &amp; Weights
+                    </Text>
+                    <PlannerIcon
+                      name="chevron"
+                      size={15}
+                      color={colors.textMuted}
+                    />
+                  </PressableScale>
+
+                  <PressableScale
+                    accessibilityRole="button"
+                    pressedScale={0.98}
+                    onPress={() => router.push('/calendar')}
+                    style={[
+                      styles.linkRow,
+                      { backgroundColor: colors.surfaceSubtle },
+                    ]}>
+                    <PlannerIcon
+                      name="calendar"
+                      size={17}
+                      color={colors.electricBlue.ink}
+                    />
+                    <Text
+                      style={[
+                        styles.linkTitle,
+                        styles.flexOne,
+                        { color: colors.foreground },
+                      ]}>
+                      36-Dekad &amp; Climate Charts
+                    </Text>
+                    <PlannerIcon
+                      name="chevron"
+                      size={15}
+                      color={colors.textMuted}
+                    />
+                  </PressableScale>
+
+                  <PressableScale
+                    accessibilityRole="button"
+                    pressedScale={0.98}
+                    onPress={() => router.push('/scale-honesty')}
+                    style={[
+                      styles.linkRow,
+                      { backgroundColor: colors.surfaceSubtle },
+                    ]}>
+                    <PlannerIcon
+                      name="map"
+                      size={17}
+                      color={colors.electricBlue.ink}
+                    />
+                    <Text
+                      style={[
+                        styles.linkTitle,
+                        styles.flexOne,
+                        { color: colors.foreground },
+                      ]}>
+                      Scale Honesty Audit
+                    </Text>
+                    <PlannerIcon
+                      name="chevron"
+                      size={15}
+                      color={colors.textMuted}
+                    />
+                  </PressableScale>
+
+                  <PressableScale
+                    accessibilityRole="button"
+                    pressedScale={0.98}
+                    onPress={() => router.push('/passport')}
+                    style={[
+                      styles.linkRow,
+                      { backgroundColor: colors.surfaceSubtle },
+                    ]}>
+                    <PlannerIcon
+                      name="document"
+                      size={17}
+                      color={colors.electricGreen.ink}
+                    />
+                    <Text
+                      style={[
+                        styles.linkTitle,
+                        styles.flexOne,
+                        { color: colors.foreground },
+                      ]}>
+                      Evidence Passports
+                    </Text>
+                    <PlannerIcon
+                      name="chevron"
+                      size={15}
+                      color={colors.textMuted}
+                    />
+                  </PressableScale>
+                </View>
+
+                <View style={styles.glossaryList}>
+                  {GLOSSARY_ITEMS.map((entry) => (
+                    <Collapsible key={entry.term} title={entry.term}>
+                      <View style={styles.glossaryBody}>
+                        <ThemedText type="default">
+                          {entry.plainMeaning}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="secondary">
+                          Why it matters: {entry.whyItMatters}
+                        </ThemedText>
+                      </View>
+                    </Collapsible>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
         ) : null}
-
-        {/* Plain-Language Glossary */}
-        <View style={styles.sectionBlock}>
-          <Text style={[styles.sectionHeading, { color: colors.secondary }]}>
-            FARMING TERMS GLOSSARY
-          </Text>
-          <View style={styles.glossaryList}>
-            {GLOSSARY_ITEMS.map((entry) => (
-              <Collapsible key={entry.term} title={entry.term}>
-                <View style={styles.glossaryBody}>
-                  <ThemedText type="default">{entry.plainMeaning}</ThemedText>
-                  <ThemedText type="small" themeColor="secondary">
-                    Why it matters: {entry.whyItMatters}
-                  </ThemedText>
-                </View>
-              </Collapsible>
-            ))}
-          </View>
-        </View>
 
         {/* Sign Out */}
         <PressableScale
@@ -329,40 +397,27 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: 11.5,
   },
-  sectionBlock: {
-    gap: 10,
-  },
-  sectionHeading: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 11,
-    letterSpacing: 0.7,
-    paddingHorizontal: 2,
+  officerExpanded: {
+    gap: 12,
   },
   officerList: {
-    gap: 10,
+    gap: 8,
   },
-  linkCard: {
+  linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderRadius: roofiRadii['2xl'],
-    borderCurve: 'continuous',
-    padding: roofiSpacing[4],
-  },
-  linkIconBox: {
-    width: 42,
-    height: 42,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderRadius: 14,
     borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   linkTitle: {
     fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 14.5,
+    fontSize: 13.5,
   },
   glossaryList: {
-    gap: 10,
+    gap: 8,
   },
   glossaryBody: {
     gap: 6,
