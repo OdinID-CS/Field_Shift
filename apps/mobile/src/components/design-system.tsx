@@ -597,6 +597,7 @@ export function InteractiveAreaChartCard({
   yMin,
   yMax,
   yTickCount = 4,
+  embedded = false,
 }: {
   title: string;
   points: ChartPoint[];
@@ -609,6 +610,7 @@ export function InteractiveAreaChartCard({
   yMin?: number;
   yMax?: number;
   yTickCount?: number;
+  embedded?: boolean;
 }) {
   const theme = useTheme();
   const [plotWidth, setPlotWidth] = useState(260);
@@ -618,15 +620,15 @@ export function InteractiveAreaChartCard({
 
   const safeIdx = Math.min(selectedIdx, Math.max(0, points.length - 1));
   const strokeColor =
-    colorTone === 'amber' ? theme.warning : theme.primary;
+    colorTone === 'amber' ? theme.warning : theme.sage.edge;
   const fillTint =
     colorTone === 'amber'
-      ? 'rgba(180, 83, 9, 0.16)'
-      : 'rgba(255, 106, 43, 0.18)';
+      ? 'rgba(249, 214, 1, 0.22)'
+      : 'rgba(0, 214, 107, 0.18)';
   const fillBottomTint =
     colorTone === 'amber'
-      ? 'rgba(180, 83, 9, 0.03)'
-      : 'rgba(255, 106, 43, 0.03)';
+      ? 'rgba(249, 214, 1, 0.03)'
+      : 'rgba(0, 214, 107, 0.03)';
 
   const rawValues = points.map((p) => p.value);
   const minVal =
@@ -679,54 +681,59 @@ export function InteractiveAreaChartCard({
 
   return (
     <View
-      style={[
-        styles.card,
-        CardShadow,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-        },
-      ]}>
-      <View style={styles.chartHeaderRow}>
-        <ThemedText type="sectionTitle">{title}</ThemedText>
+      style={
+        embedded
+          ? undefined
+          : [
+              styles.card,
+              CardShadow,
+              {
+                backgroundColor: theme.surface,
+              },
+            ]
+      }>
+      {!embedded ? (
+        <View style={styles.chartHeaderRow}>
+          <ThemedText type="sectionTitle">{title}</ThemedText>
 
-        {timeframes && timeframes.length > 0 && (
-          <View style={styles.timeframeRow}>
-            {timeframes.map((tf) => {
-              const isActive = tf.id === activeTimeframeId;
-              return (
-                <Pressable
-                  key={tf.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  onPress={() => onSelectTimeframe?.(tf.id)}
-                  style={({ pressed }) => [
-                    styles.timeframePill,
-                    {
-                      backgroundColor: isActive
-                        ? theme.foreground
-                        : theme.surfaceSubtle,
-                    },
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.timeframeText,
+          {timeframes && timeframes.length > 0 && (
+            <View style={styles.timeframeRow}>
+              {timeframes.map((tf) => {
+                const isActive = tf.id === activeTimeframeId;
+                return (
+                  <Pressable
+                    key={tf.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    onPress={() => onSelectTimeframe?.(tf.id)}
+                    style={({ pressed }) => [
+                      styles.timeframePill,
                       {
-                        color: isActive ? theme.background : theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
+                        backgroundColor: isActive
+                          ? theme.foreground
+                          : theme.surfaceSubtle,
                       },
+                      pressed && styles.pressed,
                     ]}>
-                    {tf.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-      </View>
+                    <Text
+                      style={[
+                        styles.timeframeText,
+                        {
+                          color: isActive ? theme.background : theme.secondary,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {tf.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
+      ) : null}
 
-      {statChips && statChips.length > 0 && (
+      {!embedded && statChips && statChips.length > 0 && (
         <View style={styles.statChipsRow}>
           {statChips.map((chip) => (
             <View
