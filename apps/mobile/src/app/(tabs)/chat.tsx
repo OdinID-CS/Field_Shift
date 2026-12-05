@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatWidgetRenderer } from '@/components/chat-widgets';
 import { PlannerIcon } from '@/components/icons';
+import { PlotSelectorPill } from '@/components/plot-selector-modal';
 import { PressableScale } from '@/components/pressable-scale';
 import {
   BottomTabInset,
@@ -52,7 +53,6 @@ interface ChatBubble {
 }
 
 const CHAT_HISTORY_STORAGE_KEY = 'fieldshift_plot_chat_history_v1';
-const PLOT_PICKED_STORAGE_KEY = 'fieldshift_chat_plot_picked_v1';
 
 const QUICK_PROMPTS = [
   'Best rotation',
@@ -65,25 +65,11 @@ const QUICK_PROMPTS = [
 function buildWelcomeMessage(
   cellId: string,
   zoneName: string,
-  farmAreaHa: number,
-  askPlotFirst: boolean,
 ): ChatBubble {
-  if (askPlotFirst) {
-    return {
-      id: `welcome-${cellId}`,
-      role: 'assistant',
-      content: 'Akwaaba! Pick your plot and farm size below to get started.',
-      widget: {
-        type: 'zone_picker',
-        currentCellId: cellId,
-        currentAreaHa: farmAreaHa,
-      },
-    };
-  }
   return {
     id: `welcome-${cellId}`,
     role: 'assistant',
-    content: `Akwaaba! Ask anything about ${zoneName} or tap an option above.`,
+    content: `Akwaaba! Ask anything about ${zoneName.split(' ')[0]} or tap an option above.`,
   };
 }
 
@@ -108,8 +94,6 @@ export default function FarmerChatModal() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const [hasPickedPlot, setHasPickedPlot] = useState(false);
-  const [plotMenuOpen, setPlotMenuOpen] = useState(false);
   const [historyByPlot, setHistoryByPlot] = useState<Record<string, ChatBubble[]>>({});
   const [expandedThinkingIds, setExpandedThinkingIds] = useState<
     Record<string, boolean>
@@ -123,14 +107,8 @@ export default function FarmerChatModal() {
     let active = true;
     void (async () => {
       try {
-        const [rawHistory, rawPicked] = await Promise.all([
-          AsyncStorage.getItem(CHAT_HISTORY_STORAGE_KEY),
-          AsyncStorage.getItem(PLOT_PICKED_STORAGE_KEY),
-        ]);
+        const rawHistory = await AsyncStorage.getItem(CHAT_HISTORY_STORAGE_KEY);
         if (!active) return;
-        if (rawPicked === 'true') {
-          setHasPickedPlot(true);
-        }
         if (rawHistory) {
           const parsed = JSON.parse(rawHistory) as Record<string, ChatBubble[]>;
           if (parsed && typeof parsed === 'object') {
@@ -154,12 +132,7 @@ export default function FarmerChatModal() {
 
   const activePlotId = selectedCell.cellId;
   const messages = historyByPlot[activePlotId] ?? [
-    buildWelcomeMessage(
-      activePlotId,
-      selectedCell.zoneName,
-      farmAreaHa,
-      !hasPickedPlot,
-    ),
+    buildWelcomeMessage(activePlotId, selectedCell.zoneName),
   ];
 
   useEffect(() => {
@@ -185,12 +158,7 @@ export default function FarmerChatModal() {
     const plotCell = cells.find((c) => c.cellId === plotId) ?? selectedCell;
     setHistoryByPlot((prev) => {
       const existing = prev[plotId] ?? [
-        buildWelcomeMessage(
-          plotId,
-          plotCell.zoneName,
-          farmAreaHa,
-          false,
-        ),
+        buildWelcomeMessage(plotId, plotCell.zoneName),
       ];
       const next = {
         ...prev,
@@ -213,17 +181,7 @@ export default function FarmerChatModal() {
     });
   };
 
-  const markPlotPicked = () => {
-    if (!hasPickedPlot) {
-      setHasPickedPlot(true);
-      void AsyncStorage.setItem(PLOT_PICKED_STORAGE_KEY, 'true').catch(
-        () => undefined,
-      );
-    }
-  };
-
   const handleSwitchPlot = (cellId: string) => {
-    markPlotPicked();
     selectCell(cellId);
     const targetCell = cells.find((c) => c.cellId === cellId);
     if (targetCell) {
@@ -231,14 +189,7 @@ export default function FarmerChatModal() {
         if (prev[cellId]?.length) return prev;
         const next = {
           ...prev,
-          [cellId]: [
-            buildWelcomeMessage(
-              cellId,
-              targetCell.zoneName,
-              farmAreaHa,
-              false,
-            ),
-          ],
+          [cellId]: [buildWelcomeMessage(cellId, targetCell.zoneName)],
         };
         persistHistory(next);
         return next;
@@ -252,7 +203,6 @@ export default function FarmerChatModal() {
     if (!text || sending) return;
 
     const targetPlotId = activePlotId;
-    markPlotPicked();
 
     const userMsg: ChatBubble = {
       id: `u-${Date.now()}`,
@@ -464,120 +414,8 @@ export default function FarmerChatModal() {
           </View>
         </View>
 
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Switch plot"
-          accessibilityState={{ expanded: plotMenuOpen }}
-          pressedScale={0.96}
-          onPress={() => setPlotMenuOpen((prev) => !prev)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 14,
-            borderCurve: 'continuous',
-            backgroundColor: plotMenuOpen
-              ? colors.electricBlue.surface
-              : colors.surface,
-            ...(!isDark && !plotMenuOpen ? CardShadow : {}),
-          }}>
-          <Text
-            style={{
-              color: plotMenuOpen ? colors.electricBlue.ink : colors.text,
-              fontFamily: roofiTypography.fontFamily.bodyBold,
-              fontSize: 12.5,
-            }}>
-            {selectedCell.zoneName.split(' ')[0]}
-          </Text>
-          <PlannerIcon
-            name="chevron"
-            size={12}
-            color={plotMenuOpen ? colors.electricBlue.ink : colors.textMuted}
-          />
-        </PressableScale>
+        <PlotSelectorPill />
       </View>
-
-      {plotMenuOpen && (
-        <View
-          style={{
-            marginHorizontal: 16,
-            marginBottom: 8,
-            padding: 8,
-            borderRadius: 20,
-            borderCurve: 'continuous',
-            backgroundColor: colors.surface,
-            ...(!isDark ? CardShadow : {}),
-            gap: 4,
-          }}>
-          {cells.map((cell) => {
-            const active = cell.cellId === selectedCell.cellId;
-            const plotMsgCount = (historyByPlot[cell.cellId] ?? []).filter(
-              (m) => !m.id.startsWith('welcome'),
-            ).length;
-            return (
-              <PressableScale
-                key={cell.cellId}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                pressedScale={0.98}
-                onPress={() => {
-                  handleSwitchPlot(cell.cellId);
-                  setPlotMenuOpen(false);
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  borderRadius: 14,
-                  borderCurve: 'continuous',
-                  backgroundColor: active
-                    ? colors.electricBlue.surface
-                    : 'transparent',
-                }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                  <View
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: 3.5,
-                      backgroundColor: active
-                        ? brandPalette.electricBlue
-                        : plotMsgCount > 0
-                          ? brandPalette.electricGreen
-                          : colors.border,
-                    }}
-                  />
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: active ? colors.electricBlue.ink : colors.text,
-                      fontFamily: active
-                        ? roofiTypography.fontFamily.bodyBold
-                        : roofiTypography.fontFamily.body,
-                      fontSize: 13.5,
-                    }}>
-                    {cell.zoneName}
-                  </Text>
-                </View>
-                {active ? (
-                  <Text
-                    style={{
-                      color: colors.electricBlue.ink,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                      fontSize: 11.5,
-                    }}>
-                    Active
-                  </Text>
-                ) : null}
-              </PressableScale>
-            );
-          })}
-        </View>
-      )}
 
       {/* Quick Prompts */}
       <View
