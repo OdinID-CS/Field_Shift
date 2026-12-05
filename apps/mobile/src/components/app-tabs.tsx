@@ -22,12 +22,12 @@ import { usePilotState } from '@/hooks/use-pilot-state';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
-const VISIBLE_TABS = new Set(['index', 'chat', 'tools', 'profile']);
+const VISIBLE_TABS = new Set(['index', 'guide', 'scan', 'profile']);
 
 const tabIcons: Record<string, PlannerIconName> = {
-  index: 'home',
-  chat: 'chat',
-  tools: 'pairs',
+  index: 'chat',
+  guide: 'calendar',
+  scan: 'camera',
   profile: 'profile',
 };
 
@@ -356,15 +356,15 @@ export default function AppTabs() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: 'Home', tabBarAccessibilityLabel: 'Home' }}
-      />
-      <Tabs.Screen
-        name="chat"
         options={{ title: 'Chat', tabBarAccessibilityLabel: 'Chat' }}
       />
       <Tabs.Screen
-        name="tools"
-        options={{ title: 'Farm', tabBarAccessibilityLabel: 'Farm' }}
+        name="guide"
+        options={{ title: 'Guide', tabBarAccessibilityLabel: 'Planting Guide' }}
+      />
+      <Tabs.Screen
+        name="scan"
+        options={{ title: 'Scan', tabBarAccessibilityLabel: 'Plot Check' }}
       />
       <Tabs.Screen
         name="profile"
