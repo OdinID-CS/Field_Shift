@@ -1,4 +1,4 @@
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import {
   CalendarIcon,
   ChartIcon,
@@ -48,7 +48,8 @@ export type PlannerIconName =
   | 'repeat'
   | 'check'
   | 'close'
-  | 'globe';
+  | 'globe'
+  | 'camera';
 
 export function PlannerIcon({
   name,
@@ -106,6 +107,15 @@ export function PlannerIcon({
         </>
       ) : null}
       {name === 'plus' ? <Path {...common} d="M12 5v14M5 12h14" /> : null}
+      {name === 'camera' ? (
+        <>
+          <Path
+            {...common}
+            d="M4 8.5A2.5 2.5 0 0 1 6.5 6H9l1.3-2h3.4L15 6h2.5A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"
+          />
+          <Circle {...common} cx="12" cy="12.5" r="3.2" />
+        </>
+      ) : null}
     </Svg>
   );
 }
