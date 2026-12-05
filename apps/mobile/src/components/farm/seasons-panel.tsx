@@ -6,6 +6,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   View,
 } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
@@ -15,13 +16,14 @@ import {
   type ChartPoint,
   HeroStatusCard,
   InteractiveAreaChartCard,
-  SegmentedPillBar,
 } from '@/components/design-system';
 import { PlannerIcon } from '@/components/icons';
+import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { Heading } from '@/components/ui';
 import { SEASONAL_VULNERABILITY_CALENDAR } from '@/constants/pilot-data';
 import {
+  brandPalette,
   CardShadow,
   roofiRadii,
   roofiSpacing,
@@ -246,13 +248,42 @@ export function SeasonsPanel() {
     },
   ]);
 
+  const filterOptions = isOfficer ? OFFICER_FILTER_OPTIONS : FARMER_FILTER_OPTIONS;
+
   return (
     <View style={styles.root}>
-      <SegmentedPillBar
-        options={isOfficer ? OFFICER_FILTER_OPTIONS : FARMER_FILTER_OPTIONS}
-        selectedId={filter}
-        onSelect={(id) => setFilter(id as SeasonFilter)}
-      />
+      <View style={styles.filterChipsRow}>
+        {filterOptions.map((opt) => {
+          const active = filter === opt.id;
+          return (
+            <PressableScale
+              key={opt.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              pressedScale={0.96}
+              onPress={() => setFilter(opt.id as SeasonFilter)}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: active
+                    ? brandPalette.electricBlue
+                    : theme.surface,
+                },
+              ]}>
+              <Text
+                style={{
+                  color: active ? '#FFFFFF' : theme.secondary,
+                  fontFamily: active
+                    ? roofiTypography.fontFamily.bodyBold
+                    : roofiTypography.fontFamily.body,
+                  fontSize: 12.5,
+                }}>
+                {opt.label}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </View>
 
       {filter !== 'windows' ? (
         <>
@@ -500,6 +531,17 @@ export function SeasonsPanel() {
 const styles = StyleSheet.create({
   root: {
     gap: roofiSpacing[4],
+  },
+  filterChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
   sectionRow: {
     flexDirection: 'row',
