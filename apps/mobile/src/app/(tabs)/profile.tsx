@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -5,9 +6,10 @@ import { TopBarHeader } from '@/components/design-system';
 import { PlannerIcon } from '@/components/icons';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
+import { Collapsible } from '@/components/ui/collapsible';
+import { GLOSSARY_ITEMS } from '@/constants/pilot-data';
 import {
   BottomTabInset,
-  brandPalette,
   CardShadow,
   MaxContentWidth,
   roofiRadii,
@@ -25,15 +27,14 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const { colors, scheme } = useTheme();
   const isDark = scheme === 'dark';
   const { session, signOut } = useAuth();
+  const isOfficer =
+    session?.role === 'extension_officer' || session?.role === 'agronomist';
+
   const {
-    cells,
-    selectedCell,
-    selectCell,
-    farmAreaHa,
-    setFarmAreaHa,
     lastSyncedAt,
     queuedLogsCount,
     isConnected,
@@ -101,92 +102,6 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Active Farm Area & Cell */}
-        <View
-          style={[
-            styles.card,
-            !isDark && CardShadow,
-            { backgroundColor: colors.surface },
-          ]}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Farm Location
-          </Text>
-          <View style={styles.cellChipsWrap}>
-            {cells.map((cell) => {
-              const active = cell.cellId === selectedCell.cellId;
-              return (
-                <PressableScale
-                  key={cell.cellId}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  pressedScale={0.96}
-                  onPress={() => selectCell(cell.cellId)}
-                  style={[
-                    styles.cellChip,
-                    {
-                      backgroundColor: active
-                        ? brandPalette.electricBlue
-                        : colors.surfaceSubtle,
-                    },
-                  ]}>
-                  <Text
-                    style={{
-                      color: active ? '#FFFFFF' : colors.secondary,
-                      fontFamily: active
-                        ? roofiTypography.fontFamily.bodyBold
-                        : roofiTypography.fontFamily.body,
-                      fontSize: 12.5,
-                    }}>
-                    {cell.zoneName.split(' ')[0]}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
-
-          <View style={styles.rowBetween}>
-            <View style={styles.flexOne}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                Farm Size
-              </Text>
-              <Text style={[styles.areaValue, { color: colors.electricBlue.ink }]}>
-                {farmAreaHa.toFixed(1)} ha
-              </Text>
-            </View>
-            <View style={styles.stepperRow}>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel="Decrease farm size"
-                pressedScale={0.93}
-                onPress={() => setFarmAreaHa(Math.max(0.5, farmAreaHa - 0.5))}
-                style={[
-                  styles.stepperBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                ]}>
-                <Text
-                  style={[styles.stepperSymbol, { color: colors.foreground }]}>
-                  −
-                </Text>
-              </PressableScale>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel="Increase farm size"
-                pressedScale={0.93}
-                onPress={() => setFarmAreaHa(Math.min(50, farmAreaHa + 0.5))}
-                style={[
-                  styles.stepperBtn,
-                  { backgroundColor: brandPalette.electricBlue },
-                ]}>
-                <Text style={[styles.stepperSymbol, { color: '#FFFFFF' }]}>
-                  +
-                </Text>
-              </PressableScale>
-            </View>
-          </View>
-        </View>
-
         {/* Data Sync */}
         <View
           style={[
@@ -232,10 +147,109 @@ export default function ProfileScreen() {
                 {isConnected
                   ? queuedLogsCount > 0
                     ? `${queuedLogsCount} pending`
-                    : 'Online'
+                    : 'Synced'
                   : 'Offline'}
               </Text>
             </View>
+          </View>
+        </View>
+
+        {/* Officer Tools (Officers & Agronomists only) */}
+        {isOfficer ? (
+          <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionHeading, { color: colors.secondary }]}>
+              EXTENSION OFFICER TOOLS
+            </Text>
+            <View style={styles.officerList}>
+              <PressableScale
+                accessibilityRole="button"
+                pressedScale={0.98}
+                onPress={() => router.push('/scale-honesty')}
+                style={[
+                  styles.linkCard,
+                  !isDark && CardShadow,
+                  { backgroundColor: colors.surface },
+                ]}>
+                <View
+                  style={[
+                    styles.linkIconBox,
+                    { backgroundColor: colors.electricBlue.surface },
+                  ]}>
+                  <PlannerIcon
+                    name="map"
+                    size={18}
+                    color={colors.electricBlue.ink}
+                  />
+                </View>
+                <View style={styles.flexOne}>
+                  <Text style={[styles.linkTitle, { color: colors.foreground }]}>
+                    Scale Honesty Audit
+                  </Text>
+                  <ThemedText type="small" themeColor="mutedText">
+                    Parcel size vs. satellite footprints
+                  </ThemedText>
+                </View>
+                <PlannerIcon
+                  name="chevron"
+                  size={16}
+                  color={colors.textMuted}
+                />
+              </PressableScale>
+
+              <PressableScale
+                accessibilityRole="button"
+                pressedScale={0.98}
+                onPress={() => router.push('/passport')}
+                style={[
+                  styles.linkCard,
+                  !isDark && CardShadow,
+                  { backgroundColor: colors.surface },
+                ]}>
+                <View
+                  style={[
+                    styles.linkIconBox,
+                    { backgroundColor: colors.electricGreen.surface },
+                  ]}>
+                  <PlannerIcon
+                    name="document"
+                    size={18}
+                    color={colors.electricGreen.ink}
+                  />
+                </View>
+                <View style={styles.flexOne}>
+                  <Text style={[styles.linkTitle, { color: colors.foreground }]}>
+                    Evidence Passports
+                  </Text>
+                  <ThemedText type="small" themeColor="mutedText">
+                    Data provenance &amp; field reviews
+                  </ThemedText>
+                </View>
+                <PlannerIcon
+                  name="chevron"
+                  size={16}
+                  color={colors.textMuted}
+                />
+              </PressableScale>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Plain-Language Glossary */}
+        <View style={styles.sectionBlock}>
+          <Text style={[styles.sectionHeading, { color: colors.secondary }]}>
+            FARMING TERMS GLOSSARY
+          </Text>
+          <View style={styles.glossaryList}>
+            {GLOSSARY_ITEMS.map((entry) => (
+              <Collapsible key={entry.term} title={entry.term}>
+                <View style={styles.glossaryBody}>
+                  <ThemedText type="default">{entry.plainMeaning}</ThemedText>
+                  <ThemedText type="small" themeColor="secondary">
+                    Why it matters: {entry.whyItMatters}
+                  </ThemedText>
+                </View>
+              </Collapsible>
+            ))}
           </View>
         </View>
 
@@ -305,11 +319,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     letterSpacing: -0.15,
   },
-  areaValue: {
-    fontFamily: roofiTypography.fontFamily.display,
-    fontSize: 20,
-    letterSpacing: -0.3,
-  },
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -320,37 +329,43 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
     fontSize: 11.5,
   },
-  cellChipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+  sectionBlock: {
+    gap: 10,
   },
-  cellChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+  sectionHeading: {
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.7,
+    paddingHorizontal: 2,
+  },
+  officerList: {
+    gap: 10,
+  },
+  linkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: roofiRadii['2xl'],
     borderCurve: 'continuous',
+    padding: roofiSpacing[4],
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    width: '100%',
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  stepperBtn: {
-    width: 40,
-    height: 40,
+  linkIconBox: {
+    width: 42,
+    height: 42,
     borderRadius: 14,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepperSymbol: {
+  linkTitle: {
     fontFamily: roofiTypography.fontFamily.bodyBold,
-    fontSize: 19,
-    lineHeight: 22,
+    fontSize: 14.5,
+  },
+  glossaryList: {
+    gap: 10,
+  },
+  glossaryBody: {
+    gap: 6,
   },
   signOutBtn: {
     height: 48,
