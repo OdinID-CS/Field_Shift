@@ -13,6 +13,10 @@ export interface PilotCellSummary {
   soilTexture: string;
   soilPh: number;
   typicalAnnualRainMm: number;
+  soilMoisturePct: string;
+  canopyPct: string;
+  airTempC: string;
+  insight: string;
 }
 
 export interface ScaleHonestyEntry {
@@ -103,6 +107,11 @@ export const ASHANTI_PILOT_CELLS: PilotCellSummary[] = [
     soilTexture: 'Sandy clay loam',
     soilPh: 5.5,
     typicalAnnualRainMm: 1426,
+    soilMoisturePct: '52',
+    canopyPct: '67',
+    airTempC: '29',
+    insight:
+      'Optimal major-season moisture in Ejura-Kumasi sandy clay loam — minor-season cowpea relay holds soil cover.',
   },
   {
     cellId: 'ASH_R04_C04',
@@ -113,6 +122,11 @@ export const ASHANTI_PILOT_CELLS: PilotCellSummary[] = [
     soilTexture: 'Sandy loam',
     soilPh: 5.5,
     typicalAnnualRainMm: 1426,
+    soilMoisturePct: '58',
+    canopyPct: '71',
+    airTempC: '28',
+    insight:
+      'Higher upland rainfall (1,426 mm) increases runoff on 3.68% slopes — cover mulch strongly lowers soil wash.',
   },
   {
     cellId: 'ASH_R06_C06',
@@ -123,6 +137,11 @@ export const ASHANTI_PILOT_CELLS: PilotCellSummary[] = [
     soilTexture: 'Sandy loam',
     soilPh: 5.6,
     typicalAnnualRainMm: 1426,
+    soilMoisturePct: '47',
+    canopyPct: '62',
+    airTempC: '30',
+    insight:
+      'Faster drainage in sandy loam soils calls for early drought-tolerant planting windows in late March.',
   },
   {
     cellId: 'ASH_R05_C06',
@@ -133,6 +152,11 @@ export const ASHANTI_PILOT_CELLS: PilotCellSummary[] = [
     soilTexture: 'Sandy loam',
     soilPh: 5.6,
     typicalAnnualRainMm: 1426,
+    soilMoisturePct: '55',
+    canopyPct: '70',
+    airTempC: '28',
+    insight:
+      'Rich organic carbon in Sekyere Central supports high-residue mucuna cover during Harmattan.',
   },
   {
     cellId: 'ASH_R04_C06',
@@ -143,6 +167,11 @@ export const ASHANTI_PILOT_CELLS: PilotCellSummary[] = [
     soilTexture: 'Sandy loam',
     soilPh: 5.5,
     typicalAnnualRainMm: 1426,
+    soilMoisturePct: '54',
+    canopyPct: '69',
+    airTempC: '29',
+    insight:
+      'Gentle terrain slope retains moisture well for maize-soybean and cowpea relay sequences.',
   },
 ];
 
