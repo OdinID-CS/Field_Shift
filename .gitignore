@@ -17,3 +17,10 @@ next-env.d.ts
 .expo/
 dist/
 expo-env.d.ts
+
+# Local EAS credentials & Apple signing files
+credentials.json
+apps/*/credentials.json
+mobile/credentials.json
+*.p12
+*.mobileprovision
